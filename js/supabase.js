@@ -37,6 +37,8 @@ export async function fetchPublicData() {
     };
   }
 
+  const vencimiento = await supabase.rpc('pe_vencer_reservas', {p_salida:null});
+  if(vencimiento.error) throw vencimiento.error;
   const [cfgRes, salidasRes, inscRes] = await Promise.all([
     supabase.from('configuracion').select('id,nombre_comunidad,whatsapp_admin,correo_contacto,qr_nequi_url,politica_datos,logo_url,llave_breb').eq('id', 1).maybeSingle(),
     supabase.from('salidas').select('*').order('fecha', { ascending: true }),

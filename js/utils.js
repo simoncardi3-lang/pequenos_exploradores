@@ -1,6 +1,7 @@
 export function renderBrandSVG(logoUrl = '') {
+  logoUrl = safeImageURL(logoUrl);
   if (logoUrl) {
-    return `<img src="${logoUrl}" alt="Logotipo Pequeños Exploradores" style="width:100%; height:100%; object-fit:contain; border-radius:6px;" />`;
+    return `<img src="${escapeHTML(logoUrl)}" alt="Logotipo Pequeños Exploradores" style="width:100%; height:100%; object-fit:contain; border-radius:6px;" />`;
   }
   return `
     <svg viewBox="0 0 120 120" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Emblema Pequeños Exploradores">
@@ -65,7 +66,7 @@ export function downloadCSV(filename, rows) {
   const csvContent = rows
     .map((row) =>
       row
-        .map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`)
+        .map((cell) => `"${String(cell ?? '').replace(/^[\s]*[=+@-]/, m => "'" + m).replace(/"/g, '""')}"`)
         .join(';')
     )
     .join('\r\n');
@@ -79,4 +80,12 @@ export function downloadCSV(filename, rows) {
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+}
+export function safeImageURL(value) {
+  try { const u = new URL(String(value)); return u.protocol === 'https:' && !u.username && !u.password ? u.href : ''; } catch { return ''; }
+}
+export function setSafeImage(img, value) {
+  const url = safeImageURL(value);
+  if (url) img.src = url; else img.removeAttribute('src');
+  img.classList.toggle('hidden', !url);
 }

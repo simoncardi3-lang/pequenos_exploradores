@@ -76,7 +76,7 @@ export function renderPublicSalidas(state, onSelectSalida) {
           <div class="salida-card-body">
             <div class="salida-top-meta">
               <span class="badge-estado estado-${escapeHTML(estadoEfectivo)}">
-                ${isCerradoPorTiempo ? 'Inscripciones cerradas' : (ESTADO_LABELS[estadoEfectivo] || estadoEfectivo)}
+                ${isCerradoPorTiempo ? 'Inscripciones cerradas' : escapeHTML(ESTADO_LABELS[estadoEfectivo] || estadoEfectivo)}
               </span>
               <span class="price-pill ${salida.es_gratuita ? 'free' : ''}">
                 ${escapeHTML(precioTexto)}
@@ -87,6 +87,8 @@ export function renderPublicSalidas(state, onSelectSalida) {
             <p class="salida-desc">${escapeHTML(salida.descripcion)}</p>
 
             ${timerHtml}
+            ${(state.misInscripciones || []).filter(i=>i.salida_id===salida.id).map(i=>`<div class="salida-rec"><strong>${i.estado==='cancelada'?'Inscripción cancelada':'Inscripción registrada'}</strong><p>${escapeHTML((i.participantes||[]).join(', '))}</p><p>${escapeHTML(({confirmada:'Confirmada',pendiente_pago:'Pendiente de pago',pago_por_verificar:'Pago por verificar',cancelada:'Cancelada'})[i.estado]||i.estado)}</p></div>`).join('')}
+
 
             <ul class="salida-details-list">
               <li><span>Fecha</span><strong>${escapeHTML(formatDateES(salida.fecha))}</strong></li>

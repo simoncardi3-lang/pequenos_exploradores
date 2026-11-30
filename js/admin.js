@@ -1,3 +1,4 @@
+import { setSafeImage } from './utils.js';
 // ============================================================================
 // PANEL ADMINISTRATIVO CON GESTIÓN DE LOGOS, TALLERES Y PARTICIPANTES
 // ============================================================================
@@ -81,7 +82,7 @@ export function initAdminModule(state, refreshAllData, notifyBanner) {
         precioInput.disabled = true;
       } else {
         precioInput.disabled = false;
-        if (Number(precioInput.value) === 0) precioInput.value = 0;
+        if (Number(precioInput.value) < 1000) precioInput.value = 1000;
       }
     });
   }
@@ -226,19 +227,11 @@ export async function loadAdminData(state, refreshAllData, notifyBanner) {
     return;
   }
 
-  const ahora = new Date().getTime();
-  const TREINTA_MIN_MS = 30 * 60 * 1000;
+  adminInscripciones = data || [];
 
-  adminInscripciones = (data || []).filter((insc) => {
-    if (insc.estado === 'cancelada') {
-      const tiempoCancelacion = new Date(insc.created_at).getTime();
-      if (ahora - tiempoCancelacion > TREINTA_MIN_MS) {
-        return false;
-      }
-    }
-    return true;
-  });
-
+  const posibles = new Map();
+  for (const i of adminInscripciones) { if(i.estado==='cancelada')continue; for(const p of i.participantes||[]){const k=JSON.stringify([i.salida_id,String(p.nombre||'').trim().toLowerCase().replace(/\s+/g,' ')]); const a=posibles.get(k)||[];a.push(i.codigo);posibles.set(k,a);} }
+  let aviso=document.getElementById('pe-duplicados-admin'); const tabla=document.getElementById('admin-inscripciones-tbody')?.closest('table'); if(!aviso&&tabla){aviso=document.createElement('p');aviso.id='pe-duplicados-admin';tabla.before(aviso);} if(aviso)aviso.textContent='Posibles duplicados (revisar, no implica identidad): '+([...posibles.values()].filter(a=>a.length>1).map(a=>a.join(' / ')).join('; ')||'ninguno');
   renderAdminKPIs(state);
   renderAdminSalidasAndLists(state, refreshAllData, notifyBanner);
   populateSalidaFilter(state);
@@ -425,7 +418,7 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
 
   const filtered = adminInscripciones.filter((insc) => {
     if (salidaId && insc.salida_id !== salidaId) return false;
-    if (estado && insc.estado !== estado) return false;
+    if (estado ? insc.estado !== estado : !['pendiente_pago','pago_por_verificar','confirmada'].includes(insc.estado)) return false;
     if (search) {
       const blob = [
         insc.codigo,
@@ -457,11 +450,11 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
           return `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px; border-bottom:1px dashed var(--border); padding-bottom:4px;">
               <div>
-                • <strong>${escapeHTML(p.nombre)}</strong> (${p.edad} años)${extrasStr}
+                • <strong>${escapeHTML(p.nombre)}</strong>${p.edad == null ? "" : ` (${escapeHTML(p.edad)} años)`}${extrasStr}
               </div>
-              <button type="button" class="btn btn-danger-ghost btn-sm btn-del-single-part" data-insc-id="${escapeHTML(insc.id)}" data-part-idx="${pIdx}" title="Quitar este participante">
+              ${['pendiente_pago','pago_por_verificar','confirmada'].includes(insc.estado) ? `<button type="button" class="btn btn-danger-ghost btn-sm btn-del-single-part" data-insc-id="${escapeHTML(insc.id)}" data-part-idx="${pIdx}" title="Quitar este participante">
                 &times; Quitar
-              </button>
+              </button>` : ''}
             </div>
           `;
         })
@@ -483,13 +476,14 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
           </td>
           <td>
             <div class="table-actions">
+              ${insc.estado==='pago_por_verificar' || insc.estado==='confirmada' ? `<button type="button" class="btn btn-outline btn-sm btn-ver-comprobante" data-id="${escapeHTML(insc.id)}">Comprobante</button>` : ''}
               ${
-                insc.estado !== 'confirmada'
-                  ? `<button type="button" class="btn btn-primary btn-sm btn-confirm-pago" data-id="${escapeHTML(insc.id)}" data-valor="${insc.total_pagar}">Aprobar y Confirmar</button>`
+                ['pendiente_pago','pago_por_verificar'].includes(insc.estado)
+                  ? `<button type="button" class="btn btn-primary btn-sm btn-confirm-pago" data-id="${escapeHTML(insc.id)}" data-valor="${escapeHTML(insc.total_pagar)}">Aprobar y Confirmar</button>`
                   : ''
               }
               ${
-                insc.estado !== 'cancelada'
+                ['pendiente_pago','pago_por_verificar','confirmada'].includes(insc.estado)
                   ? `<button type="button" class="btn btn-danger-ghost btn-sm btn-cancel-insc" data-id="${escapeHTML(insc.id)}">Cancelar todo</button>`
                   : ''
               }
@@ -500,6 +494,7 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
     })
     .join('');
 
+  tbody.querySelectorAll('.btn-ver-comprobante').forEach(btn=>btn.onclick=async()=>{try{const {data,error}=await supabase.rpc('pe_admin_comprobante',{p_id:btn.dataset.id});if(error)throw error;if(!data){alert('No hay comprobante adjunto.');return;}const bytes=Uint8Array.from(atob(data.base64),c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:data.mime}));const a=document.createElement('a');a.href=url;a.download='comprobante.'+({'image/png':'png','image/jpeg':'jpg','application/pdf':'pdf'}[data.mime]||'bin');a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch{alert('No se pudo obtener el comprobante.');}});
   tbody.querySelectorAll('.btn-confirm-pago').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const { error } = await supabase
@@ -509,7 +504,7 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
           valor_verificado: Number(btn.dataset.valor || 0),
           fecha_verificacion: new Date().toISOString()
         })
-        .eq('id', btn.dataset.id);
+        .eq('id', btn.dataset.id).in('estado',['pendiente_pago','pago_por_verificar']).select('id').single();
 
       if (error) {
         notifyBanner(`Error al confirmar: ${error.message}`, 'error');
@@ -520,68 +515,21 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
     });
   });
 
-  tbody.querySelectorAll('.btn-cancel-insc').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      if (!window.confirm('¿Deseas cancelar toda esta inscripción y liberar todos sus cupos?')) return;
-      
-      const { error } = await supabase
-        .from('inscripciones')
-        .update({ estado: 'cancelada' })
-        .eq('id', btn.dataset.id);
+  async function liberar(btn, indice) {
+    const i = adminInscripciones.find(x => x.id === (btn.dataset.inscId || btn.dataset.id));
+    if (!i || !['pendiente_pago','pago_por_verificar','confirmada'].includes(i.estado)) return;
+    if (!window.confirm(indice === null || i.participantes.length <= 1 ? '¿Cancelar la inscripción y liberar sus cupos?' : '¿Quitar este participante y liberar su cupo?')) return;
+    btn.disabled = true;
+    try {
+      const { error } = await supabase.rpc('pe_admin_liberar_cupos', {p_id:i.id,p_indice:indice,p_participantes:i.participantes,p_estado:i.estado});
+      if (error) throw error;
+      notifyBanner('Cupos liberados.', 'success');
+    } catch (error) { notifyBanner(`No se pudo liberar: ${error.message}`, 'error'); }
+    finally { await refreshAllData(); btn.disabled = false; }
+  }
+  tbody.querySelectorAll('.btn-cancel-insc').forEach(btn => btn.addEventListener('click', () => liberar(btn,null)));
+  tbody.querySelectorAll('.btn-del-single-part').forEach(btn => btn.addEventListener('click', () => liberar(btn,Number(btn.dataset.partIdx))));
 
-      if (error) {
-        notifyBanner(`Error al cancelar: ${error.message}`, 'error');
-      } else {
-        notifyBanner('Inscripción cancelada.', 'success');
-        await refreshAllData();
-      }
-    });
-  });
-
-  tbody.querySelectorAll('.btn-del-single-part').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const inscId = btn.dataset.inscId;
-      const partIdx = Number(btn.dataset.partIdx);
-
-      const inscripcionActual = adminInscripciones.find(i => i.id === inscId);
-      if (!inscripcionActual) return;
-
-      const participantesActuales = [...(inscripcionActual.participantes || [])];
-      
-      if (participantesActuales.length <= 1) {
-        if (!window.confirm('Este registro solo tiene un participante. Si lo quitas, la inscripción quedará sin asistentes. ¿Deseas cancelar la inscripción completa?')) {
-          return;
-        }
-        
-        const { error } = await supabase
-          .from('inscripciones')
-          .update({ estado: 'cancelada' })
-          .eq('id', inscId);
-
-        if (error) {
-          notifyBanner(`Error al cancelar: ${error.message}`, 'error');
-        } else {
-          notifyBanner('Inscripción cancelada por quedarse sin asistentes.', 'success');
-          await refreshAllData();
-        }
-        return;
-      }
-
-      participantesActuales.splice(partIdx, 1);
-
-      const { error } = await supabase
-        .from('inscripciones')
-        .update({ participantes: participantesActuales })
-        .eq('id', inscId);
-
-      if (error) {
-        notifyBanner(`Error al quitar participante: ${error.message}`, 'error');
-      } else {
-        notifyBanner('Participante removido de la inscripción correctamente.', 'success');
-        await refreshAllData();
-      }
-    });
-  });
 }
 
 function openSalidaModal(salida = null) {
@@ -634,28 +582,10 @@ function openSalidaModal(salida = null) {
   const chkAcudLista = document.getElementById('sal-incluir-acudientes-lista');
   if (chkAcudLista) chkAcudLista.checked = Boolean(salida?.incluir_acudientes_lista);
 
-  let incluirEdadCheckbox = document.getElementById('sal-incluir-edad');
-  if (!incluirEdadCheckbox) {
-    const optionsPanel = document.querySelector('#modal-salida .options-panel');
-    if (optionsPanel) {
-      const div = document.createElement('div');
-      div.innerHTML = `
-        <label class="checkbox-label" style="margin-top:10px;">
-          <input type="checkbox" id="sal-incluir-edad" checked />
-          <span>Solicitar y registrar la edad del participante</span>
-        </label>
-      `;
-      optionsPanel.appendChild(div);
-      incluirEdadCheckbox = document.getElementById('sal-incluir-edad');
-    }
-  }
-  if (incluirEdadCheckbox) {
-    incluirEdadCheckbox.checked = salida ? salida.incluir_edad !== false : true;
-  }
-
   modalCustomFields = Array.isArray(salida?.campos_personalizados)
     ? JSON.parse(JSON.stringify(salida.campos_personalizados))
     : [];
+  if (salida && salida.incluir_edad !== false && !modalCustomFields.some(f => f.label === "Edad")) modalCustomFields.push({label:"Edad",visible:true,required:true,incluir_al_copiar:true});
   renderModalCustomFields();
 
   modal.classList.remove('hidden');
@@ -732,8 +662,12 @@ function renderModalCustomFields() {
 async function saveSalidaFromModal(refreshAllData, notifyBanner) {
   const id = document.getElementById('sal-id')?.value || '';
   const esSinCosto = document.getElementById('sal-gratuita')?.checked || false;
-  const incluirEdadCheckbox = document.getElementById('sal-incluir-edad');
   const fechaCierreVal = document.getElementById('sal-fecha-cierre')?.value;
+  const precio = Number(document.getElementById('sal-precio')?.value);
+  if (!esSinCosto && (!Number.isSafeInteger(precio) || precio < 1000 || precio > 2147483647)) {
+    notifyBanner('Ingresa un precio entero desde $1.000 hasta $2.147.483.647 COP o selecciona visita sin costo.', 'error');
+    return;
+  }
 
   const payload = {
     nombre: document.getElementById('sal-nombre')?.value.trim() || '',
@@ -743,7 +677,7 @@ async function saveSalidaFromModal(refreshAllData, notifyBanner) {
     ubicacion: document.getElementById('sal-ubicacion')?.value.trim() || '',
     punto_encuentro: document.getElementById('sal-punto')?.value.trim() || '',
     es_gratuita: esSinCosto,
-    precio_familia: esSinCosto ? 0 : Number(document.getElementById('sal-precio')?.value || 25000),
+    precio_familia: esSinCosto ? 0 : precio,
     cupo_maximo: Number(document.getElementById('sal-cupo')?.value || 25),
     estado: document.getElementById('sal-estado')?.value || 'abierta',
     recomendaciones: document.getElementById('sal-recomendaciones')?.value.trim() || '',
@@ -752,7 +686,7 @@ async function saveSalidaFromModal(refreshAllData, notifyBanner) {
     solicitar_correo: document.getElementById('sal-solicitar-correo')?.checked ?? false,
     permitir_acompanantes: false,
     incluir_acudientes_lista: document.getElementById('sal-incluir-acudientes-lista')?.checked ?? false,
-    incluir_edad: incluirEdadCheckbox ? incluirEdadCheckbox.checked : true,
+    incluir_edad: false,
     campos_personalizados: modalCustomFields,
     campos_acompanantes: []
   };
@@ -795,7 +729,7 @@ function populateConfigForm(state) {
   const btnRemove = document.getElementById('btn-remove-qr');
 
   if (state.config?.qr_nequi_url) {
-    if (img) { img.src = state.config.qr_nequi_url; img.classList.remove('hidden'); }
+    if (img) { setSafeImage(img, state.config.qr_nequi_url); }
     if (empty) empty.classList.add('hidden');
     if (btnRemove) btnRemove.classList.remove('hidden');
   } else {
@@ -809,7 +743,7 @@ function populateConfigForm(state) {
   const btnRemoveLogo = document.getElementById('btn-remove-logo');
 
   if (state.config?.logo_url) {
-    if (logoImg) { logoImg.src = state.config.logo_url; logoImg.classList.remove('hidden'); }
+    if (logoImg) { setSafeImage(logoImg, state.config.logo_url); }
     if (logoEmpty) logoEmpty.classList.add('hidden');
     if (btnRemoveLogo) btnRemoveLogo.classList.remove('hidden');
   } else {
@@ -910,7 +844,7 @@ function exportInscripcionesCSV(state) {
         const ext = Object.entries(p.extra || {})
           .map(([k, v]) => `${k}: ${v}`)
           .join(', ');
-        return `${p.nombre} (${p.edad} años${ext ? ' - ' + ext : ''})`;
+        return `${p.nombre}${p.edad == null ? "" : ` (${p.edad} años)`}${ext ? " - " + ext : ""}`;
       })
       .join(' | ');
 

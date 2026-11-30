@@ -1,3 +1,4 @@
+import { historial, olvidar, mostrarMisInscripciones } from './dispositivo.js';
 // ============================================================================
 // CONTROLADOR PRINCIPAL, ENRUTADOR HASH Y SINCRONIZACIÓN REALTIME
 // ============================================================================
@@ -106,6 +107,10 @@ async function refreshAllData() {
     const footerContactEl = document.getElementById('footer-contact-info');
     if (footerContactEl) footerContactEl.textContent = contactoParts.join(' · ');
 
+    try { appState.misInscripciones = await historial(); document.getElementById('pe-historial-aviso').textContent = ''; }
+    catch { appState.misInscripciones = []; document.getElementById('pe-historial-aviso').textContent = 'No se pudo consultar tu historial.'; }
+    document.getElementById('pe-olvidar').onclick = async () => { try { await olvidar(); await refreshAllData(); } catch { alert('No se pudo olvidar el dispositivo. Intenta nuevamente.'); } };
+    mostrarMisInscripciones(appState, refreshAllData);
     renderPublicSalidas(appState, (salidaId) => {
       resetInscripcionFlow(appState, salidaId);
       window.location.hash = '#inscripcion';

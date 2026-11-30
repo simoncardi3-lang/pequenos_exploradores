@@ -1,3 +1,5 @@
+import { tokenRegistro, tokenActual } from './dispositivo.js';
+import { setSafeImage } from './utils.js';
 // ============================================================================
 // MÓDULO DE INSCRIPCIÓN FAMILIAR CON FORMULARIOS DINÁMICOS Y HABEAS DATA
 // ============================================================================
@@ -6,6 +8,7 @@ import { supabase } from './supabase.js';
 import { escapeHTML, formatCOP, formatDateES } from './utils.js';
 
 let participantesDraft = [];
+let enviando = false;
 
 export function initInscripcionModule(state, onRegistrationSuccess) {
   const selectSalida = document.getElementById('select-salida-inscripcion');
@@ -23,7 +26,7 @@ export function initInscripcionModule(state, onRegistrationSuccess) {
     btnAddPart.addEventListener('click', () => {
       const salida = state.salidas.find((s) => s.id === state.selectedSalidaId);
       const camposSalida = salida?.campos_personalizados || [];
-      const extraObj = {};
+      const extraObj = Object.create(null);
       camposSalida.forEach(c => { extraObj[c.label] = ''; });
 
       participantesDraft.push({ nombre: '', edad: '', extra: extraObj });
@@ -46,7 +49,7 @@ export function resetInscripcionFlow(state, preselectedSalidaId = null) {
   
   const salida = state.salidas.find((s) => s.id === state.selectedSalidaId);
   const camposSalida = salida?.campos_personalizados || [];
-  const extraObj = {};
+  const extraObj = Object.create(null);
   camposSalida.forEach(c => { extraObj[c.label] = ''; });
 
   participantesDraft = [{ nombre: '', edad: '', extra: extraObj }];
@@ -151,7 +154,7 @@ export function syncInscripcionView(state) {
   participantesDraft.forEach(p => {
     if (!p.extra) p.extra = {};
     camposSalida.forEach(c => {
-      if (p.extra[c.label] === undefined) p.extra[c.label] = '';
+      if (!Object.hasOwn(p.extra, c.label)) Object.defineProperty(p.extra, c.label, {value: '', writable: true, enumerable: true, configurable: true});
     });
   });
 
@@ -268,7 +271,7 @@ function renderParticipantesRows(salida) {
     inp.addEventListener('input', (e) => {
       const pIdx = Number(e.target.dataset.idx);
       const label = e.target.dataset.label;
-      participantesDraft[pIdx].extra[label] = e.target.value;
+      Object.defineProperty(participantesDraft[pIdx].extra, label, {value: e.target.value, writable: true, enumerable: true, configurable: true});
     });
   });
 
@@ -281,6 +284,7 @@ function renderParticipantesRows(salida) {
 }
 
 async function handleInscripcionSubmit(state, onRegistrationSuccess) {
+  if (enviando) return;
   const errorBox = document.getElementById('inscripcion-error');
   const btnSubmit = document.getElementById('btn-submit-inscripcion');
   if (errorBox) errorBox.classList.add('hidden');
@@ -300,7 +304,8 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
   const requiereAcudiente = salida.requiere_acudiente !== false;
   const acudienteNombre = requiereAcudiente ? document.getElementById('inp-acudiente-nombre')?.value.trim() : '';
   const whatsappInput = requiereAcudiente ? document.getElementById('inp-whatsapp')?.value.trim() : '';
-  const whatsappFinal = whatsappInput ? whatsappInput : 'No proporcionado';
+  const whatsappFinal = whatsappInput || '';
+  if (whatsappFinal && !/^[+\d ()-]{7,40}$/.test(whatsappFinal)) { showFormError('Número de WhatsApp inválido.'); return; }
   const correo = requiereAcudiente && salida.solicitar_correo ? document.getElementById('inp-correo')?.value.trim() : '';
 
   if (requiereAcudiente && !acudienteNombre) {
@@ -316,15 +321,15 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
   const incluirEdad = salida.incluir_edad !== false;
   const participantesValidos = participantesDraft.map((p) => ({
     nombre: p.nombre.trim(),
-    edad: incluirEdad ? Number(p.edad) : 0,
+    edad: incluirEdad ? (p.edad === "" ? null : Number(p.edad)) : null,
     extra: p.extra || {}
   }));
 
   if (
     participantesValidos.length === 0 ||
-    participantesValidos.some((p) => !p.nombre || (incluirEdad && (Number.isNaN(p.edad) || p.edad < 0)))
+    participantesValidos.some((p) => !p.nombre || p.nombre.length > 200 || (incluirEdad && (!Number.isInteger(p.edad) || p.edad < 0 || p.edad > 18)))
   ) {
-    showFormError('Completa el nombre y la edad de todos los participantes.');
+    showFormError('Completa los campos obligatorios de todos los participantes.');
     return;
   }
 
@@ -332,6 +337,7 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
   for (let i = 0; i < participantesValidos.length; i++) {
     const p = participantesValidos[i];
     for (const c of camposSalida) {
+      if (c.visible !== false && c.label === "Edad" && p.extra[c.label] && !/^(0|[1-9]|1[0-8])$/.test(p.extra[c.label].trim())) { showFormError("Edad inválida (0 a 18 años)."); return; }
       if (c.visible !== false && c.required && !p.extra[c.label]?.trim()) {
         showFormError(`El campo "${c.label}" es obligatorio para el participante #${i + 1} (${p.nombre || 'Sin nombre'}).`);
         return;
@@ -339,15 +345,17 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
     }
   }
 
+  enviando = true;
   if (btnSubmit) {
     btnSubmit.disabled = true;
     btnSubmit.textContent = 'REGISTRANDO INSCRIPCIÓN...';
   }
 
   try {
-    const esSinCosto = salida.es_gratuita || Number(salida.precio_familia) === 0;
+    const dispositivo = tokenRegistro();
 
-    const { data, error } = await supabase.rpc('registrar_inscripcion_familiar', {
+    const { data, error } = await supabase.rpc('registrar_inscripcion_familiar_v2', {
+      p_dispositivo: dispositivo,
       p_salida_id: salida.id,
       p_acudiente_nombre: acudienteNombre || 'Sin acudiente',
       p_whatsapp: whatsappFinal,
@@ -362,11 +370,12 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
 
 
 
-    renderPaymentStep(state, salida, data);
-    await onRegistrationSuccess();
+    renderPaymentStep(state, salida, data, dispositivo);
+    try { await onRegistrationSuccess(); } catch { /* La inscripción ya fue guardada. */ }
   } catch (err) {
     showFormError(err.message || 'Ocurrió un error al registrar la inscripción.');
   } finally {
+    enviando = false;
     if (btnSubmit) {
       btnSubmit.disabled = false;
       btnSubmit.textContent = 'CONTINUAR CON LA INSCRIPCIÓN';
@@ -374,13 +383,13 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
   }
 }
 
-function renderPaymentStep(state, salida, registro) {
+function renderPaymentStep(state, salida, registro, dispositivo) {
   const formWrap = document.getElementById('inscripcion-form-wrapper');
   const pagoWrap = document.getElementById('inscripcion-pago-wrapper');
   if (formWrap) formWrap.classList.add('hidden');
   if (pagoWrap) pagoWrap.classList.remove('hidden');
 
-  const esSinCosto = salida.es_gratuita || Number(registro.total_pagar) === 0;
+  const esSinCosto = Number(registro.total_pagar) === 0;
   
   const titleEl = document.querySelector('#inscripcion-pago-wrapper .panel-title');
   const subtitleEl = document.getElementById('res-subtitulo');
@@ -413,51 +422,25 @@ function renderPaymentStep(state, salida, registro) {
     }
   } else {
     if (titleEl) titleEl.textContent = '¡Preinscripción Registrada!';
-    if (subtitleEl) subtitleEl.textContent = 'Guarda tu código único. Tu cupo quedará confirmado cuando el administrador verifique el pago.';
+    if (subtitleEl) subtitleEl.textContent = 'Tu cupo está reservado durante 3 días. Adjunta el comprobante en Mis inscripciones.';
     if (nequiBox) nequiBox.classList.remove('hidden');
     if (brebBox) brebBox.classList.add('hidden');
     if (selectorPagos) selectorPagos.classList.toggle('hidden', !llaveBreb);
     if (waActionBox) waActionBox.classList.remove('hidden');
-    if (codigoRow) codigoRow.style.display = '';
+    if (codigoRow) codigoRow.style.display = 'none';
 
     const qrImg = document.getElementById('nequi-qr-img');
     const qrPlaceholder = document.getElementById('nequi-qr-placeholder');
     if (state.config?.qr_nequi_url) {
-      if (qrImg) { qrImg.src = state.config.qr_nequi_url; qrImg.classList.remove('hidden'); }
-      if (qrPlaceholder) qrPlaceholder.classList.add('hidden');
+      if (qrImg) { setSafeImage(qrImg, state.config.qr_nequi_url); }
+      if (qrPlaceholder) qrPlaceholder.classList.toggle('hidden', !!qrImg?.getAttribute('src'));
+      if (qrImg) qrImg.onerror = () => { qrImg.classList.add('hidden'); qrPlaceholder?.classList.remove('hidden'); };
     } else {
       if (qrImg) qrImg.classList.add('hidden');
       if (qrPlaceholder) qrPlaceholder.classList.remove('hidden');
     }
 
-    const adminPhone = (state.config?.whatsapp_admin || '').replace(/\D/g, '');
-    const incluirEdad = salida.incluir_edad !== false;
-    const nombresParticipantes = (registro.participantes || [])
-      .map((p) => (incluirEdad ? `${p.nombre} (${p.edad} años)` : p.nombre))
-      .join('; ');
-
     let medioPago = 'Nequi';
-    const mensajeLines = [
-      `Hola *${state.config?.nombre_comunidad || 'Pequeños Exploradores'}*, envío confirmación de inscripción:`,
-      `• *Código:* ${registro.codigo}`,
-      `• *Actividad:* ${salida.nombre}`,
-      `• *Participantes (${registro.participantes.length}):* ${nombresParticipantes}`,
-      `• *Valor total:* ${formatCOP(registro.total_pagar)} COP`,
-      `Medio de pago seleccionado: Nequi. Adjunto el comprobante para su verificación.`
-    ].join('\n');
-
-    const btnWa = document.getElementById('btn-whatsapp-confirmar');
-    const actualizarWhatsapp = () => {
-      const texto = mensajeLines
-        .map(linea => linea.startsWith('Medio de pago seleccionado:')
-          ? `Medio de pago seleccionado: ${medioPago}. Adjunto el comprobante para su verificación.`
-          : linea)
-        .join('\\n');
-      const waUrl = adminPhone
-        ? `https://wa.me/${adminPhone}?text=${encodeURIComponent(texto)}`
-        : `https://wa.me/?text=${encodeURIComponent(texto)}`;
-      if (btnWa) btnWa.href = waUrl;
-    };
 
     const seleccionarMedio = (medio) => {
       if (medio === 'Bre-B' && !llaveBreb) return;
@@ -470,7 +453,6 @@ function renderPaymentStep(state, salida, registro) {
       btnBreb?.classList.toggle('btn-outline', medio !== 'Bre-B');
       btnNequi?.setAttribute('aria-pressed', String(medio === 'Nequi'));
       btnBreb?.setAttribute('aria-pressed', String(medio === 'Bre-B'));
-      actualizarWhatsapp();
     };
 
     if (btnNequi) btnNequi.onclick = () => seleccionarMedio('Nequi');
@@ -482,14 +464,6 @@ function renderPaymentStep(state, salida, registro) {
           btnCopiarBreb.textContent = '¡Llave copiada!';
         } catch {
           window.prompt('Copia la llave Bre-B:', llaveBreb);
-        }
-      };
-    }
-    if (btnWa) {
-      btnWa.textContent = 'ENVIAR COMPROBANTE POR WHATSAPP';
-      btnWa.onclick = async () => {
-        if (supabase) {
-          await supabase.rpc('reportar_pago_seguro', { p_id: registro.id });
         }
       };
     }
@@ -508,7 +482,7 @@ function renderPaymentStep(state, salida, registro) {
 
   const resCodigo = document.getElementById('res-codigo');
   const resActividad = document.getElementById('res-actividad');
-  if (resCodigo) resCodigo.textContent = registro.codigo;
+  if (resCodigo) resCodigo.textContent = "";
   if (resActividad) resActividad.textContent = salida.nombre;
 
   const acudienteRowReceipt = document.getElementById('res-acudiente-row-receipt');
