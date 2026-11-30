@@ -1,4 +1,4 @@
-import { tokenRegistro, tokenActual } from './dispositivo.js';
+import { tokenRegistro, tokenActual, invitacionRecibo } from './dispositivo.js';
 import { setSafeImage } from './utils.js';
 // ============================================================================
 // MÓDULO DE INSCRIPCIÓN FAMILIAR CON FORMULARIOS DINÁMICOS Y HABEAS DATA
@@ -136,8 +136,7 @@ export function syncInscripcionView(state) {
     if (bloqueAcudiente) bloqueAcudiente.classList.remove('hidden');
     if (inpAcudiente) inpAcudiente.required = true;
     
-    // El WhatsApp ya no es obligatorio
-    if (inpWhatsapp) inpWhatsapp.required = false;
+    if (inpWhatsapp) inpWhatsapp.required = true;
 
     if (salida.solicitar_correo) {
       if (correoWrap) correoWrap.classList.remove('hidden');
@@ -320,7 +319,7 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
   const acudienteNombre = requiereAcudiente ? document.getElementById('inp-acudiente-nombre')?.value.trim() : '';
   const whatsappInput = requiereAcudiente ? document.getElementById('inp-whatsapp')?.value.trim() : '';
   const whatsappFinal = whatsappInput || '';
-  if (whatsappFinal && !/^[+\d ()-]{7,40}$/.test(whatsappFinal)) { showFormError('Número de WhatsApp inválido.'); return; }
+  if (requiereAcudiente && (!/^[+\d ()-]{7,40}$/.test(whatsappFinal) || whatsappFinal.replace(/\D/g,'').length < 7 || whatsappFinal.replace(/\D/g,'').length > 15)) { showFormError('Número de WhatsApp inválido.'); return; }
   const correo = requiereAcudiente && salida.solicitar_correo ? document.getElementById('inp-correo')?.value.trim() : '';
 
   if (requiereAcudiente && !acudienteNombre) {
@@ -399,6 +398,7 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
 }
 
 function renderPaymentStep(state, salida, registro, dispositivo) {
+  void invitacionRecibo(registro.id);
   const formWrap = document.getElementById('inscripcion-form-wrapper');
   const pagoWrap = document.getElementById('inscripcion-pago-wrapper');
   if (formWrap) formWrap.classList.add('hidden');

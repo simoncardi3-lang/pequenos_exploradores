@@ -552,6 +552,13 @@ function openSalidaModal(salida = null) {
   };
 
   setVal('sal-id', salida?.id || '');
+  const grupo = document.getElementById('sal-grupo-wa');
+  grupo.value = ''; grupo.disabled = !!salida;
+  if (salida) supabase.rpc('pe_admin_grupo', {p_salida:salida.id}).then(({data,error})=>{
+    if(document.getElementById('sal-id').value !== salida.id) return;
+    if(error){grupo.placeholder='No se pudo cargar el enlace; vuelve a abrir la salida'; return;}
+    grupo.value=data||''; grupo.disabled=false;
+  });
   setVal('sal-nombre', salida?.nombre || '');
   setVal('sal-descripcion', salida?.descripcion || '');
   setVal('sal-fecha', salida?.fecha || '');
@@ -736,6 +743,9 @@ async function saveSalidaFromModal(refreshAllData, notifyBanner) {
   }
 
   if (adultFields.some(f=>f.visible !== false) && !document.getElementById('sal-requiere-acudiente')?.checked) { notifyBanner('Activa la información del acudiente para solicitar sus campos.', 'error'); return; }
+  const grupo = document.getElementById('sal-grupo-wa');
+  const enlace = grupo.value.trim();
+  if(grupo.disabled || (enlace && !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]{10,100}$/.test(enlace))){notifyBanner('Carga o ingresa un enlace válido de invitación de WhatsApp, sin parámetros.', 'error');return;}
   const payload = {
     nombre: document.getElementById('sal-nombre')?.value.trim() || '',
     descripcion: document.getElementById('sal-descripcion')?.value.trim() || '',
@@ -767,8 +777,11 @@ async function saveSalidaFromModal(refreshAllData, notifyBanner) {
       ? supabase.from('salidas').update(payload).eq('id', id)
       : supabase.from('salidas').insert(payload);
 
-    const { error } = await query;
+    const { data: saved, error } = await query.select('id').single();
     if (error) throw error;
+    document.getElementById('sal-id').value=saved.id;
+    const {error: grupoError}=await supabase.rpc('pe_admin_guardar_grupo',{p_salida:saved.id,p_url:enlace});
+    if(grupoError) throw grupoError;
 
     closeSalidaModal();
     notifyBanner(id ? 'Salida actualizada correctamente.' : 'Nueva salida publicada.', 'success');
