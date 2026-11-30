@@ -13,11 +13,23 @@ export function mostrarMisInscripciones(state,refresh){
  root.append(card);}
 }
 
+function enlaceValido(url){return typeof url==='string' && /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]{10,100}$/.test(url);}
+function botonGrupo(url){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.className='btn pe-wa-boton';a.textContent='Solicitar ingreso al grupo de WhatsApp';return a;}
 export function agregarInvitacion(root,url){
- if(!root || typeof url!=='string' || !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]{10,100}$/.test(url))return;
- const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.className='btn btn-primary';a.textContent='Solicitar ingreso al grupo de WhatsApp';root.append(a); const nota=document.createElement('p');nota.textContent='La coordinación aprobará tu ingreso al grupo. Si la actividad tiene costo, deberá verificar tu pago.';root.append(nota);
+ if(!root || !enlaceValido(url))return;
+ const panel=document.createElement('section');panel.className='pe-wa-panel';const h=document.createElement('h3');h.textContent='¡Importante! Únete al grupo de WhatsApp';const nota=document.createElement('p');nota.textContent='Recibe las instrucciones y novedades de la actividad. Coordinación aprobará tu solicitud y, si corresponde, verificará tu pago.';panel.append(h,nota,botonGrupo(url));root.append(panel);
+}
+function abrirGrupo(url){
+ if(!enlaceValido(url))return;
+ const anterior=document.getElementById('pe-wa-dialog');if(anterior)return;
+ const dialog=document.createElement('dialog');dialog.id='pe-wa-dialog';dialog.className='pe-wa-dialog';dialog.setAttribute('aria-labelledby','pe-wa-titulo');
+ const h=document.createElement('h2');h.id='pe-wa-titulo';h.textContent='¡Inscripción registrada!';
+ const sub=document.createElement('h3');sub.textContent='¡Solo falta un paso!';
+ const nota=document.createElement('p');nota.textContent='Solicita tu ingreso al grupo de WhatsApp para recibir las instrucciones de la actividad.';
+ const a=botonGrupo(url);const aviso=document.createElement('p');aviso.textContent='Coordinación aprobará tu solicitud. Si la actividad tiene costo, recuerda realizar el pago.';
+ const cerrar=document.createElement('button');cerrar.type='button';cerrar.className='pe-wa-cerrar';cerrar.textContent='Continuar sin ingresar por ahora';cerrar.onclick=()=>dialog.close();a.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.append(h,sub,nota,a,aviso,cerrar);document.body.append(dialog);if(typeof dialog.showModal==='function')dialog.showModal();else dialog.remove();
 }
 export async function invitacionRecibo(id){
  const root=document.getElementById('pe-grupo-recibo');if(!root)return;root.replaceChildren();
- try{const rows=await historial();agregarInvitacion(root,rows.find(i=>i.id===id && ['pendiente_pago','pago_por_verificar','confirmada'].includes(i.estado))?.grupo_whatsapp);}catch{ /* Disponible al volver a Mis inscripciones. */ }
+ try{const rows=await historial();const url=rows.find(i=>i.id===id && ['pendiente_pago','pago_por_verificar','confirmada'].includes(i.estado))?.grupo_whatsapp;agregarInvitacion(root,url);if(root.getClientRects().length)abrirGrupo(url);}catch{ /* Disponible al volver a Mis inscripciones. */ }
 }
