@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://esm.sh; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https://esm.sh https://rtddhrnwkmvbvbrpyjzu.supabase.co wss://rtddhrnwkmvbvbrpyjzu.supabase.co ws://127.0.0.1:* ws://localhost:*; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pequeños Exploradores — Comunidad Homeschool Bogotá</title>
@@ -116,6 +117,7 @@
           <p>Los administradores publicarán pronto las próximas actividades para las familias.</p>
         </div>
 
+        <h2>Mis inscripciones</h2><div id="pe-mis-lista"></div><div id="pe-historial-aviso" role="status"></div><button id="pe-olvidar" type="button" class="btn btn-outline">Olvidar este dispositivo</button>
         <div id="salidas-grid" class="salidas-grid"></div>
       </div>
     </section>
@@ -153,7 +155,7 @@
                     <input type="text" id="inp-acudiente-nombre" class="form-control" placeholder="Ej. Laura Martínez Gómez" />
                   </div>
                   <div class="form-group">
-                    <label for="inp-whatsapp" class="form-label">Número de WhatsApp *</label>
+                    <label for="inp-whatsapp" class="form-label">Número de WhatsApp (opcional)</label>
                     <input type="tel" id="inp-whatsapp" class="form-control" placeholder="Ej. 310 555 1234" />
                   </div>
                 </div>
@@ -173,7 +175,8 @@
                     + Agregar participante
                   </button>
                 </div>
-                <div id="lista-participantes-form" class="dynamic-list"></div>
+                <label><input type="checkbox" id="pe-recordar"> Recordar mis inscripciones en este navegador (solo en dispositivos privados)</label>
+<div id="lista-participantes-form" class="dynamic-list"></div>
               </div>
 
               <div class="total-box">
@@ -196,7 +199,7 @@
         <div id="inscripcion-pago-wrapper" class="hidden">
           <div class="card-panel">
             <div class="success-banner">
-              <span class="code-badge" id="res-codigo">PE-2026-0001</span>
+              
               <h1 class="panel-title">¡Preinscripción Registrada!</h1>
               <p id="res-subtitulo">Guarda tu código único. Tu cupo quedará confirmado cuando el administrador verifique el pago en Nequi.</p>
             </div>
@@ -247,8 +250,8 @@
                   <li><strong>Escanea el QR</strong> desde tu aplicación Nequi.</li>
                   <li><strong>Verifica el valor</strong> exacto correspondiente a tu familia.</li>
                   <li><strong>Realiza el pago</strong> y guarda el comprobante o pantallazo.</li>
-                  <li><strong>Conserva el comprobante</strong> para adjuntarlo en el chat.</li>
-                  <li><strong>Confirma la inscripción por WhatsApp</strong> usando el botón inferior.</li>
+                  <li>Adjunta el comprobante en Mis inscripciones.</li>
+                  
                 </ol>
               </div>
             </div>
@@ -261,17 +264,10 @@
               <p>Abre tu aplicación bancaria, selecciona Bre-B y usa la siguiente llave:</p>
               <p><strong id="breb-llave-visible" class="breb-llave"></strong></p>
               <button type="button" id="btn-copiar-breb" class="btn btn-outline">Copiar llave</button>
-              <p>Antes de transferir, verifica el destinatario y el valor. Conserva el comprobante para enviarlo por WhatsApp.</p>
+              <p>Antes de transferir, verifica el destinatario y el valor. Adjunta el comprobante en Mis inscripciones.</p>
             </div>
 
-            <div class="wa-action-box">
-              <a id="btn-whatsapp-confirmar" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-whatsapp btn-block btn-lg">
-                CONFIRMAR PAGO POR WHATSAPP
-              </a>
-              <p class="wa-disclaimer">
-                Importante: abrir WhatsApp o enviar el comprobante no marca automáticamente el pago como aprobado. Un administrador verificará el ingreso del pago por Nequi o Bre-B para confirmar tu cupo.
-              </p>
-            </div>
+            <div class="wa-action-box"><a href="#salidas" class="btn btn-primary btn-block">Mis inscripciones</a><p>Adjunta el comprobante para que coordinación verifique el pago.</p></div>
 
             <div class="center-actions">
               <a href="#salidas" class="btn btn-outline">Volver a Próximas Salidas</a>
@@ -357,7 +353,7 @@
                   <option value="">Todas las salidas</option>
                 </select>
                 <select id="filter-inscripcion-estado" class="form-control">
-                  <option value="">Todos los estados</option>
+                  <option value="">Inscripciones activas</option>
                   <option value="pago_por_verificar">Pago por verificar</option>
                   <option value="pendiente_pago">Pendiente de pago</option>
                   <option value="confirmada">Confirmada</option>
@@ -518,7 +514,7 @@
           </div>
           <div class="form-group" id="sal-precio-group">
             <label for="sal-precio" class="form-label">Precio por familia (COP) *</label>
-            <input type="number" id="sal-precio" class="form-control" min="0" step="1000" value="25000" />
+            <input type="number" id="sal-precio" class="form-control" min="1000" step="1" value="25000" />
           </div>
           <div class="form-group">
             <label for="sal-cupo" class="form-label">Cupo máximo participantes *</label>
@@ -578,6 +574,7 @@
           </div>
 
           <div class="preset-chips">
+            <button type="button" class="chip-btn" data-preset="Edad">+ Edad</button>
             <button type="button" class="chip-btn" data-preset="Tarjeta de Identidad">+ Tarjeta de Identidad</button>
             <button type="button" class="chip-btn" data-preset="EPS / Seguro Médico">+ EPS</button>
             <button type="button" class="chip-btn" data-preset="Grado / Nivel">+ Grado Homeschool</button>
@@ -616,7 +613,7 @@
   <script type="module" src="./js/app.js"></script>
   
 <!-- SCRIPT DE NAVIDAD -->
-<script src="./js/navidad.js" defer></script>
+
 
 </body>
 </html>
