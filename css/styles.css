@@ -1353,3 +1353,15 @@ h1, h2, h3, .hero-title, .section-title, .panel-title {
   transform: translateY(-2px);
   box-shadow: 0 5px 14px rgba(69, 166, 106, 0.35);
 }
+
+/* Invitación destacada al grupo */
+.pe-wa-panel {background:#eefaf1;border:2px solid #16834b;border-radius:12px;padding:18px;margin:16px 0;text-align:center;color:#164a32;}
+.pe-wa-panel h3,.pe-wa-dialog h3 {color:#145b39;margin:0 0 12px;}
+.pe-wa-boton {display:inline-flex;justify-content:center;align-items:center;background:#087a43!important;color:#fff!important;border:1px solid #087a43!important;font-weight:800;text-align:center;white-space:normal;padding:16px 20px;min-height:54px;border-radius:10px;text-decoration:none;}
+.pe-wa-boton:hover {background:#065d34!important;}
+.pe-wa-dialog {position:fixed;inset:0;margin:auto;width:min(92vw,480px);max-height:90vh;overflow:auto;box-sizing:border-box;padding:28px;border:2px solid #16834b;border-radius:18px;background:#fff;color:#18342a;text-align:center;box-shadow:0 20px 70px #0005;z-index:10000;}
+.pe-wa-dialog::backdrop {background:rgba(12,28,22,.72);}
+.pe-wa-dialog h2 {margin:0 0 14px;}
+.pe-wa-dialog p {margin:14px 0;line-height:1.5;}
+.pe-wa-dialog .pe-wa-boton {width:100%;box-sizing:border-box;}
+.pe-wa-cerrar {background:transparent;border:0;color:#475569;text-decoration:underline;cursor:pointer;padding:12px;font:inherit;}
