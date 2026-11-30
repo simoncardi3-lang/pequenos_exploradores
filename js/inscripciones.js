@@ -148,6 +148,16 @@ export function syncInscripcionView(state) {
     }
   }
 
+  const adultBox = document.getElementById('adult-extra-form');
+  if (adultBox) {
+    adultBox.replaceChildren();
+    if (salida.requiere_acudiente !== false) for (const f of (salida.campos_acudiente || []).filter(f=>f.visible !== false)) {
+      const wrap=document.createElement('div'); wrap.className='form-group';
+      const label=document.createElement('label'); label.className='form-label'; label.textContent=f.label+(f.required?' *':'');
+      const input=document.createElement('input'); input.type='text'; input.className='form-control'; input.maxLength=2000; input.required=!!f.required; input.dataset.adultField=f.label;
+      label.append(input); wrap.append(label); adultBox.append(wrap);
+    }
+  }
   ensureHabeasDataBox();
 
   const camposSalida = salida.campos_personalizados || [];
@@ -301,6 +311,11 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
     return;
   }
 
+  const adultExtra = Object.create(null);
+  for (const input of document.querySelectorAll('#adult-extra-form input[data-adult-field]')) {
+    if (input.required && !input.value.trim()) { showFormError('Completa los campos obligatorios del acudiente.'); return; }
+    adultExtra[input.dataset.adultField] = input.value.trim();
+  }
   const requiereAcudiente = salida.requiere_acudiente !== false;
   const acudienteNombre = requiereAcudiente ? document.getElementById('inp-acudiente-nombre')?.value.trim() : '';
   const whatsappInput = requiereAcudiente ? document.getElementById('inp-whatsapp')?.value.trim() : '';
@@ -362,7 +377,7 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
       p_correo: correo || '',
       p_participantes: participantesValidos,
       p_acompanantes: [],
-      p_campos_extra: {},
+      p_campos_extra: adultExtra,
       p_autorizacion_datos: true
     });
 
