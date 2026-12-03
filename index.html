@@ -470,132 +470,78 @@
         <button type="button" id="btn-close-modal-salida" class="btn-icon" aria-label="Cerrar">&times;</button>
       </div>
 
-      <form id="form-modal-salida" class="modal-body-scroll">
-        <input type="hidden" id="sal-id" />
-
-        <div class="form-group">
-          <label for="sal-nombre" class="form-label">Nombre de la actividad *</label>
-          <input type="text" id="sal-nombre" class="form-control" required placeholder="Ej. Exploración Botánica en el Jardín" />
-        </div>
-
-        <div class="form-group">
-          <label for="sal-descripcion" class="form-label">Descripción de la salida *</label>
-          <textarea id="sal-descripcion" class="form-control" rows="2" required placeholder="Describe la experiencia pedagógica para las familias..."></textarea>
-        </div>
-
-        <div class="form-grid-2">
-          <div class="form-group">
-            <label for="sal-fecha" class="form-label">Fecha *</label>
-            <input type="date" id="sal-fecha" class="form-control" required />
-          </div>
-          <div class="form-group">
-            <label for="sal-hora" class="form-label">Hora *</label>
-            <input type="text" id="sal-hora" class="form-control" required placeholder="Ej. 9:00 a.m. - 12:30 p.m." />
-          </div>
-        </div>
-
-        <div class="form-grid-2">
-          <div class="form-group">
-            <label for="sal-ubicacion" class="form-label">Ubicación / Lugar *</label>
-            <input type="text" id="sal-ubicacion" class="form-control" required placeholder="Ej. Parque Simón Bolívar, Bogotá" />
-          </div>
-          <div class="form-group">
-            <label for="sal-punto" class="form-label">Punto de encuentro *</label>
-            <input type="text" id="sal-punto" class="form-control" required placeholder="Ej. Entrada Plaza de los Artesanos" />
-          </div>
-        </div>
-
-        <div class="form-grid-3">
-          <div class="form-group">
-            <label class="checkbox-label switch-box">
-              <input type="checkbox" id="sal-gratuita" />
-              <span>Visita sin costo ($0 COP)</span>
-            </label>
-          </div>
-          <div class="form-group" id="sal-precio-group">
-            <label for="sal-precio" class="form-label">Precio por familia (COP) *</label>
-            <input type="number" id="sal-precio" class="form-control" min="1000" step="1" value="25000" />
-          </div>
-          <div class="form-group">
-            <label for="sal-cupo" class="form-label">Cupo máximo participantes *</label>
-            <input type="number" id="sal-cupo" class="form-control" min="1" max="500" value="25" required />
-          </div>
-        </div>
-
-        <div class="form-grid-2">
-          <div class="form-group">
-            <label for="sal-estado" class="form-label">Estado de inscripción</label>
-            <select id="sal-estado" class="form-control">
-              <option value="abierta">Inscripciones abiertas</option>
-              <option value="agotada">Cupos agotados</option>
-              <option value="cerrada">Inscripciones cerradas</option>
-              <option value="cancelada">Actividad cancelada</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="sal-grupo-wa" class="form-label">Enlace del grupo de WhatsApp (opcional)</label><input type="url" id="sal-grupo-wa" class="form-control" placeholder="https://chat.whatsapp.com/…" maxlength="200" /><p>Disponible al finalizar la inscripción. Aprueba el ingreso después de verificar el pago. Activa la aprobación de nuevos participantes en WhatsApp.</p><label for="sal-recomendaciones" class="form-label">Recomendaciones y condiciones</label>
-            <input type="text" id="sal-recomendaciones" class="form-control" placeholder="Ej. Llevar hidratación, gorra y bloqueador" />
-          </div>
-        </div>
-
-        <!-- CONFIGURACIÓN DE CIERRE POR FECHA Y HORA -->
-        <div class="options-panel">
-          <h3>Cierre automático de inscripciones</h3>
-          <p class="form-hint">Selecciona la fecha y hora exacta en la que se cerrarán automáticamente las inscripciones.</p>
-          <div class="form-group">
-            <label for="sal-fecha-cierre" class="form-label">Fecha y hora límite de cierre</label>
-            <input type="datetime-local" id="sal-fecha-cierre" class="form-control" />
-          </div>
-        </div>
-
-        <div class="options-panel">
-          <h3>Configuración del Formulario para esta Salida</h3>
-          <label class="checkbox-label">
-            <input type="checkbox" id="sal-requiere-acudiente" checked />
-            <span>Requerir información del acudiente (Nombre y WhatsApp)</span>
-          </label>
-          <label class="checkbox-label">
-            <input type="checkbox" id="sal-solicitar-correo" />
-            <span>Solicitar correo electrónico del adulto responsable</span>
-          </label>
-          <label class="checkbox-label">
-            <input type="checkbox" id="sal-incluir-acudientes-lista" />
-            <span>Incluir acudientes en la lista enumerada de asistencia</span>
-          </label>
-        </div>
-
-        <!-- CONFIGURACIÓN DE CAMPOS PARA PARTICIPANTES -->
-        <div class="options-panel">
-          <div class="options-head">
-            <div>
-              <h3>Campos por participante (Niños o Jóvenes)</h3>
-              <p class="form-hint">Gestiona la edad y añade campos adicionales. Marca "Incluir al copiar" para que aparezcan en la lista formateada.</p>
-            </div>
-          </div>
-
-          <div class="preset-chips">
-            <button type="button" class="chip-btn" data-preset="Edad">+ Edad</button>
-            <button type="button" class="chip-btn" data-preset="Tarjeta de Identidad">+ Tarjeta de Identidad</button>
-            <button type="button" class="chip-btn" data-preset="EPS / Seguro Médico">+ EPS</button>
-            <button type="button" class="chip-btn" data-preset="Grado / Nivel">+ Grado Homeschool</button>
-            <button type="button" class="chip-btn" data-preset="Alergias o Restricciones">+ Alergias</button>
-          </div>
-
-          <div class="custom-field-adder">
-            <input type="text" id="inp-nuevo-campo-nombre" class="form-control" placeholder="Escribe otro campo personalizado..." />
-            <button type="button" id="btn-agregar-campo-personalizado" class="btn btn-outline btn-sm">Añadir campo</button>
-          </div>
-
-          <div id="modal-campos-lista" class="custom-fields-editor"></div>
-        </div><div class="form-section"><h3>Campos del acudiente</h3><p class="form-hint">Datos adicionales del adulto responsable, una vez por inscripción.</p>
-        <div class="custom-field-adder"><input id="adult-field-name" class="form-control" maxlength="200" placeholder="Ej. Cédula, parentesco"><button type="button" id="adult-field-add" class="btn btn-outline btn-sm">Añadir campo</button></div><div id="adult-field-list" class="custom-fields-editor"></div>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" id="btn-cancel-modal-salida" class="btn btn-outline">Cancelar</button>
-          <button type="submit" id="btn-save-salida" class="btn btn-primary">Guardar Salida</button>
-        </div>
-      </form>
+<form id="form-modal-salida" class="modal-body-scroll"><input id="sal-id" type="hidden"/><div class="pe-editor-scroll"><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">1</span><div><h3>Información de la actividad</h3><p class="form-hint">Describe qué harán las familias, cuándo y dónde.</p></div></div><div class="form-group">
+<label class="form-label" for="sal-nombre">Nombre de la actividad *</label>
+<input class="form-control" id="sal-nombre" placeholder="Ej. Exploración Botánica en el Jardín" required="" type="text"/>
+</div><div class="form-group">
+<label class="form-label" for="sal-descripcion">Descripción de la salida *</label>
+<textarea class="form-control" id="sal-descripcion" placeholder="Describe la experiencia pedagógica para las familias..." required="" rows="2"></textarea>
+</div><div class="form-grid-2">
+<div class="form-group">
+<label class="form-label" for="sal-fecha">Fecha *</label>
+<input class="form-control" id="sal-fecha" required="" type="date"/>
+</div>
+<div class="form-group">
+<label class="form-label" for="sal-hora">Hora *</label>
+<input class="form-control" id="sal-hora" placeholder="Ej. 9:00 a.m. - 12:30 p.m." required="" type="text"/>
+</div>
+</div><div class="form-grid-2">
+<div class="form-group">
+<label class="form-label" for="sal-ubicacion">Ubicación / Lugar *</label>
+<input class="form-control" id="sal-ubicacion" placeholder="Ej. Parque Simón Bolívar, Bogotá" required="" type="text"/>
+</div>
+<div class="form-group">
+<label class="form-label" for="sal-punto">Punto de encuentro *</label>
+<input class="form-control" id="sal-punto" placeholder="Ej. Entrada Plaza de los Artesanos" required="" type="text"/>
+</div>
+</div><div class="form-group"><label class="form-label" for="sal-recomendaciones">Recomendaciones y condiciones</label><input class="form-control" id="sal-recomendaciones" placeholder="Ej. Llevar hidratación, gorra y bloqueador" type="text"/></div></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">2</span><div><h3>Cupos, precio y cierre</h3><p class="form-hint">Define el costo, la disponibilidad y el plazo de inscripción.</p></div></div><div class="form-grid-3">
+<div class="form-group">
+<label class="checkbox-label switch-box">
+<input id="sal-gratuita" type="checkbox"/>
+<span>Visita sin costo ($0 COP)</span>
+</label>
+</div>
+<div class="form-group" id="sal-precio-group">
+<label class="form-label" for="sal-precio">Precio por familia (COP) *</label>
+<input class="form-control" id="sal-precio" min="1000" step="1" type="number" value="25000"/>
+</div>
+<div class="form-group">
+<label class="form-label" for="sal-cupo">Cupo máximo participantes *</label>
+<input class="form-control" id="sal-cupo" max="500" min="1" required="" type="number" value="25"/>
+</div>
+</div><div class="form-grid-2"><div class="form-group">
+<label class="form-label" for="sal-estado">Estado de inscripción</label>
+<select class="form-control" id="sal-estado">
+<option value="abierta">Inscripciones abiertas</option>
+<option value="agotada">Cupos agotados</option>
+<option value="cerrada">Inscripciones cerradas</option>
+<option value="cancelada">Actividad cancelada</option>
+</select>
+</div><div class="form-group">
+<label class="form-label" for="sal-fecha-cierre">Fecha y hora límite de cierre</label>
+<input class="form-control" id="sal-fecha-cierre" type="datetime-local"/>
+</div></div><p class="form-hint">Selecciona la fecha y hora exacta en la que se cerrarán automáticamente las inscripciones.</p></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">3</span><div><h3>Grupo de WhatsApp</h3><p class="form-hint">Configura la invitación que recibirán las familias al inscribirse.</p></div></div><div class="form-group"><label class="form-label" for="sal-grupo-wa">Enlace del grupo de WhatsApp (opcional)</label><input class="form-control" id="sal-grupo-wa" maxlength="200" placeholder="https://chat.whatsapp.com/…" type="url"/></div><p class="form-hint">Disponible al finalizar la inscripción. Aprueba el ingreso después de verificar el pago. Activa la aprobación de nuevos participantes en WhatsApp.</p></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">4</span><div><h3>Información del acudiente</h3><p class="form-hint">Selecciona los datos básicos que solicitarás al adulto responsable.</p></div></div><label class="checkbox-label">
+<input checked="" id="sal-requiere-acudiente" type="checkbox"/>
+<span>Requerir información del acudiente (Nombre y WhatsApp)</span>
+</label><label class="checkbox-label">
+<input id="sal-solicitar-correo" type="checkbox"/>
+<span>Solicitar correo electrónico del adulto responsable</span>
+</label><label class="checkbox-label">
+<input id="sal-incluir-acudientes-lista" type="checkbox"/>
+<span>Incluir acudientes en la lista enumerada de asistencia</span>
+</label></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">5</span><div><h3>Campos adicionales del acudiente</h3><p class="form-hint">Se solicitan una vez por inscripción.</p></div></div><div class="custom-field-adder"><input class="form-control" id="adult-field-name" maxlength="200" placeholder="Ej. Cédula, parentesco"/><button class="btn btn-outline btn-sm" id="adult-field-add" type="button">Añadir campo</button></div><div class="custom-fields-editor" id="adult-field-list"></div></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">6</span><div><h3>Campos por participante</h3><p class="form-hint">Añade los datos necesarios por niño o joven. Marca Incluir al copiar para agregarlos a la lista.</p></div></div><div class="preset-chips">
+<button class="chip-btn" data-preset="Edad" type="button">+ Edad</button>
+<button class="chip-btn" data-preset="Tarjeta de Identidad" type="button">+ Tarjeta de Identidad</button>
+<button class="chip-btn" data-preset="EPS / Seguro Médico" type="button">+ EPS</button>
+<button class="chip-btn" data-preset="Grado / Nivel" type="button">+ Grado Homeschool</button>
+<button class="chip-btn" data-preset="Alergias o Restricciones" type="button">+ Alergias</button>
+</div><div class="custom-field-adder">
+<input class="form-control" id="inp-nuevo-campo-nombre" placeholder="Escribe otro campo personalizado..." type="text"/>
+<button class="btn btn-outline btn-sm" id="btn-agregar-campo-personalizado" type="button">Añadir campo</button>
+</div><div class="custom-fields-editor" id="modal-campos-lista"></div></section></div><div class="modal-footer"><span class="form-hint pe-editor-required">* Campos obligatorios</span>
+<button class="btn btn-outline" id="btn-cancel-modal-salida" type="button">Cancelar</button>
+<button class="btn btn-primary" id="btn-save-salida" type="submit">Guardar Salida</button>
+</div></form>
     </div>
   </div>
 
