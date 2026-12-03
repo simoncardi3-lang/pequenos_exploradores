@@ -335,6 +335,7 @@
             <button type="button" class="admin-tab active" data-tab="tab-salidas">1. Salidas y Listas</button>
             <button type="button" class="admin-tab" data-tab="tab-inscripciones">2. Inscripciones y Pagos</button>
             <button type="button" class="admin-tab" data-tab="tab-config">3. Medios de pago y Configuración</button>
+            <button type="button" class="admin-tab" data-tab="tab-historial">4. Historial de salidas</button>
           </div>
 
           <div id="tab-salidas" class="admin-tab-panel active">
@@ -384,6 +385,11 @@
             </div>
           </div>
 
+          <div id="tab-historial" class="admin-tab-panel hidden">
+            <h2>Historial de salidas</h2>
+            <p class="form-hint">Salidas de fechas anteriores (hora de Colombia). El listado muestra inscripciones confirmadas, no asistencia comprobada.</p>
+            <div id="admin-history-list" class="history-list"></div>
+          </div>
           <div id="tab-config" class="admin-tab-panel hidden">
             <div class="config-grid">
               <div class="card-panel">
