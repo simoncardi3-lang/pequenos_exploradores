@@ -89,3 +89,27 @@ export function setSafeImage(img, value) {
   if (url) img.src = url; else img.removeAttribute('src');
   img.classList.toggle('hidden', !url);
 }
+
+
+// Hora local de Colombia (UTC-05). Si el horario es ambiguo, usar fin del día.
+export function archiveAt(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s?.fecha || '')) return Infinity;
+  const day = Date.parse(s.fecha + 'T00:00:00-05:00');
+  if (!Number.isFinite(day)) return Infinity;
+  const raw = String(s.hora || '').toLowerCase().replace(/\./g,'').trim();
+  const matches = [...raw.matchAll(/\b(\d{1,2}):(\d{2})\s*(am|pm|a\s+m|p\s+m)?\b/g)];
+  let end = 86400000;
+  if (matches.length && matches.length <= 2) {
+    const times = matches.map(m => {
+      let h=Number(m[1]), min=Number(m[2]); const ap=(m[3]||'').replace(/\s/g,'');
+      if(min>59 || h>23 || (ap && (h<1 || h>12))) return NaN;
+      if(ap) h=h%12+(ap==='pm'?12:0);
+      return (h*60+min)*60000;
+    });
+    if(times.every(Number.isFinite) && (matches.length===1 || Boolean(matches[0][3])===Boolean(matches[1][3]))) {
+      end=times.at(-1); if(times.length===2 && end<times[0]) end+=86400000;
+    }
+  }
+  return day+end+86400000;
+}
+export function isArchivedSalida(s, now=Date.now()) { return now>=archiveAt(s); }

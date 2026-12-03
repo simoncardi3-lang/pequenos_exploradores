@@ -1,3 +1,4 @@
+import { isArchivedSalida } from './utils.js';
 import { setSafeImage } from './utils.js';
 // ============================================================================
 // PANEL ADMINISTRATIVO CON GESTIÓN DE LOGOS, TALLERES Y PARTICIPANTES
@@ -13,6 +14,35 @@ import {
 } from './utils.js';
 
 let adminInscripciones = [];
+function isPastSalida(s) { return isArchivedSalida(s) && s.estado !== 'cancelada'; }
+function renderHistory(state) {
+  const container = document.getElementById('admin-history-list');
+  if (!container) return;
+  container.replaceChildren();
+  if (!state?.adminUser) return;
+  const past = state.salidas.filter(s => isPastSalida(s)).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+  if (!past.length) { container.textContent = 'No hay salidas pasadas.'; return; }
+  for (const salida of past) {
+    const details = document.createElement('details'); details.className = 'history-entry';
+    const summary = document.createElement('summary');
+    const name = document.createElement('strong'); name.textContent = salida.nombre;
+    const date = document.createElement('span'); date.textContent = formatDateES(salida.fecha);
+    summary.append(name,date); details.append(summary);
+    details.addEventListener('toggle', () => {
+      if (!details.open) { details.querySelector('.history-names')?.remove(); return; }
+      if (!state.adminUser || details.querySelector('.history-names')) return;
+      const body = document.createElement('div'); body.className = 'history-names';
+      const names = adminInscripciones.filter(i=>i.salida_id===salida.id && i.estado==='confirmada').flatMap(i=>Array.isArray(i.participantes)?i.participantes:[]).map(p=>String(p?.nombre || '').trim()).filter(Boolean);
+      const heading = document.createElement('p'); heading.textContent = `Participantes con inscripción confirmada (${names.length})`; body.append(heading);
+      const list = document.createElement('ol');
+      for (const n of names) { const li=document.createElement('li'); li.textContent=n; list.append(li); }
+      if (names.length) body.append(list); else { const empty=document.createElement('p'); empty.textContent='No hay participantes confirmados.'; body.append(empty); }
+      details.append(body);
+    });
+    container.append(details);
+  }
+}
+
 let modalCustomFields = [];
 let adultFields = [];
 
@@ -57,6 +87,8 @@ export function initAdminModule(state, refreshAllData, notifyBanner) {
       tabBtn.classList.add('active');
       const targetPanel = document.getElementById(tabBtn.dataset.tab);
       if (targetPanel) targetPanel.classList.remove('hidden');
+      if (tabBtn.dataset.tab === 'tab-historial') renderHistory(state);
+      else document.getElementById('admin-history-list')?.replaceChildren();
     });
   });
 
@@ -214,6 +246,8 @@ function toggleAdminAuthUI(isAuthenticated, email = '') {
     if (navBadge) navBadge.classList.remove('hidden');
     if (emailUserEl) emailUserEl.textContent = `Sesión activa: ${email}`;
   } else {
+    adminInscripciones = [];
+    document.getElementById('admin-history-list')?.replaceChildren();
     if (loginBox) loginBox.classList.remove('hidden');
     if (dashBox) dashBox.classList.add('hidden');
     if (navBadge) navBadge.classList.add('hidden');
@@ -223,17 +257,17 @@ function toggleAdminAuthUI(isAuthenticated, email = '') {
 export async function loadAdminData(state, refreshAllData, notifyBanner) {
   if (!state.adminUser || !supabase) return;
 
-  const { data, error } = await supabase
-    .from('inscripciones')
-    .select('*')
-    .order('created_at', { ascending: false });
-
-  if (error) {
-    notifyBanner(`Error cargando inscripciones: ${error.message}`, 'error');
-    return;
+  const data = [];
+  for (let offset = 0; ; offset += 500) {
+    const page = await supabase.from('inscripciones').select('*').order('created_at', {ascending:false}).order('id', {ascending:false}).range(offset, offset+499);
+    if (page.error) { notifyBanner('Error cargando inscripciones.', 'error'); return; }
+    if (!state.adminUser) return;
+    data.push(...(page.data || []));
+    if ((page.data || []).length < 500) break;
   }
 
   adminInscripciones = data || [];
+  if (!document.getElementById('tab-historial')?.classList.contains('hidden')) renderHistory(state);
 
   const posibles = new Map();
   for (const i of adminInscripciones) { if(i.estado==='cancelada')continue; for(const p of i.participantes||[]){const k=JSON.stringify([i.salida_id,String(p.nombre||'').trim().toLowerCase().replace(/\s+/g,' ')]); const a=posibles.get(k)||[];a.push(i.codigo);posibles.set(k,a);} }
@@ -246,7 +280,7 @@ export async function loadAdminData(state, refreshAllData, notifyBanner) {
 }
 
 function renderAdminKPIs(state) {
-  const abiertas = state.salidas.filter((s) => s.estado === 'abierta').length;
+  const abiertas = state.salidas.filter((s) => s.estado === 'abierta' && !isArchivedSalida(s)).length;
   const porVerificar = adminInscripciones.filter((i) => i.estado === 'pago_por_verificar').length;
   const pendientes = adminInscripciones.filter((i) => i.estado === 'pendiente_pago').length;
   const confirmadas = adminInscripciones.filter((i) => i.estado === 'confirmada');
@@ -269,12 +303,13 @@ function renderAdminSalidasAndLists(state, refreshAllData, notifyBanner) {
   const container = document.getElementById('admin-salidas-list');
   if (!container) return;
 
-  if (state.salidas.length === 0) {
+  const activeSalidas = state.salidas.filter(s => !isPastSalida(s));
+  if (activeSalidas.length === 0) {
     container.innerHTML = `<div class="state-box"><p>No has creado ninguna salida todavía. Haz clic en "+ Crear Nueva Salida".</p></div>`;
     return;
   }
 
-  container.innerHTML = state.salidas
+  container.innerHTML = activeSalidas
     .map((salida) => {
       const inscDeSalida = adminInscripciones.filter(
         (i) => i.salida_id === salida.id && ['pendiente_pago', 'pago_por_verificar', 'confirmada'].includes(i.estado)
@@ -424,6 +459,7 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
 
   const filtered = adminInscripciones.filter((insc) => {
     if (salidaId && insc.salida_id !== salidaId) return false;
+    if (!salidaId && !estado && !search && insc.estado === "confirmada" && state.salidas.some(s=>s.id===insc.salida_id && isPastSalida(s))) return false;
     if (estado ? insc.estado !== estado : !['pendiente_pago','pago_por_verificar','confirmada'].includes(insc.estado)) return false;
     if (search) {
       const blob = [
@@ -501,7 +537,7 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
     })
     .join('');
 
-  tbody.querySelectorAll('.btn-ver-comprobante').forEach(btn=>btn.onclick=async()=>{try{const {data,error}=await supabase.rpc('pe_admin_comprobante',{p_id:btn.dataset.id});if(error)throw error;if(!data){alert('No hay comprobante adjunto.');return;}const bytes=Uint8Array.from(atob(data.base64),c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:data.mime}));const a=document.createElement('a');a.href=url;a.download='comprobante.'+({'image/png':'png','image/jpeg':'jpg','application/pdf':'pdf'}[data.mime]||'bin');a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch{alert('No se pudo obtener el comprobante.');}});
+  tbody.querySelectorAll('.btn-ver-comprobante').forEach(btn=>btn.onclick=async()=>{try{const {data,error}=await supabase.rpc('pe_admin_comprobante',{p_id:btn.dataset.id});if(error)throw error;if(!data){alert('No hay comprobante disponible. Puede haberse retirado según la política de conservación.');return;}const bytes=Uint8Array.from(atob(data.base64),c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:data.mime}));const a=document.createElement('a');a.href=url;a.download='comprobante.'+({'image/png':'png','image/jpeg':'jpg','application/pdf':'pdf'}[data.mime]||'bin');a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch{alert('No se pudo obtener el comprobante.');}});
   tbody.querySelectorAll('.btn-confirm-pago').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const { error } = await supabase
@@ -945,4 +981,11 @@ function exportInscripcionesCSV(state) {
     headers,
     ...rows
   ]);
+}
+export function refreshArchiveViews(state, refreshAllData, notifyBanner) {
+ if (!state.adminUser) return;
+ renderAdminKPIs(state);
+ renderAdminSalidasAndLists(state, refreshAllData, notifyBanner);
+ renderAdminInscripcionesTable(state, refreshAllData, notifyBanner);
+ if (!document.getElementById('tab-historial')?.classList.contains('hidden')) renderHistory(state);
 }

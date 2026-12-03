@@ -1,3 +1,4 @@
+import { isArchivedSalida } from './utils.js';
 // ============================================================================
 // RENDERIZADO DEL CATÁLOGO PÚBLICO DE SALIDAS
 // ============================================================================
@@ -19,7 +20,8 @@ export function renderPublicSalidas(state, onSelectSalida) {
   if (!grid) return;
   if (loading) loading.classList.add('hidden');
 
-  if (!state.salidas || state.salidas.length === 0) {
+  const visibles = (state.salidas || []).filter(s => !isArchivedSalida(s));
+  if (visibles.length === 0) {
     grid.innerHTML = '';
     if (empty) empty.classList.remove('hidden');
     return;
@@ -27,7 +29,7 @@ export function renderPublicSalidas(state, onSelectSalida) {
 
   if (empty) empty.classList.add('hidden');
 
-  grid.innerHTML = state.salidas
+  grid.innerHTML = visibles
     .map((salida) => {
       const cupoInfo = state.cuposMap.get(salida.id) || { reservados: 0, confirmados: 0 };
       const disponibles = Math.max(salida.cupo_maximo - cupoInfo.reservados, 0);

@@ -1,3 +1,4 @@
+import { isArchivedSalida } from './utils.js';
 import { tokenRegistro, tokenActual, invitacionRecibo } from './dispositivo.js';
 import { setSafeImage } from './utils.js';
 // ============================================================================
@@ -75,7 +76,7 @@ export function syncInscripcionView(state) {
 
   const abiertas = state.salidas.filter((s) => {
     const c = state.cuposMap.get(s.id) || { reservados: 0 };
-    return s.estado === 'abierta' && s.cupo_maximo - c.reservados > 0;
+    return !isArchivedSalida(s) && (!s.fecha_cierre || Date.parse(s.fecha_cierre)>Date.now()) && s.estado === 'abierta' && s.cupo_maximo - c.reservados > 0;
   });
 
   const btnSubmit = document.getElementById('btn-submit-inscripcion');
@@ -310,6 +311,7 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
     return;
   }
 
+  if (isArchivedSalida(salida) || salida.estado !== 'abierta' || (salida.fecha_cierre && Date.parse(salida.fecha_cierre)<=Date.now())) { showFormError('Las inscripciones de esta salida están cerradas.'); return; }
   const adultExtra = Object.create(null);
   for (const input of document.querySelectorAll('#adult-extra-form input[data-adult-field]')) {
     if (input.required && !input.value.trim()) { showFormError('Completa los campos obligatorios del acudiente.'); return; }

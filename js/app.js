@@ -1,3 +1,5 @@
+import { isArchivedSalida } from './utils.js';
+import { refreshArchiveViews } from './admin.js';
 import { historial, olvidar, mostrarMisInscripciones } from './dispositivo.js';
 // ============================================================================
 // CONTROLADOR PRINCIPAL, ENRUTADOR HASH Y SINCRONIZACIÓN REALTIME
@@ -117,6 +119,7 @@ async function refreshAllData() {
     });
 
     syncInscripcionView(appState);
+    archiveSignature = getArchiveSignature();
     if (appState.adminUser) {
       await loadAdminData(appState, refreshAllData, showGlobalBanner);
     }
@@ -162,4 +165,17 @@ function showGlobalBanner(message, type = 'info', autoHide = true) {
   }
 }
 
+let archiveSignature = '';
+function getArchiveSignature() { return JSON.stringify(appState.salidas.filter(s=>isArchivedSalida(s)).map(s=>s.id)); }
+function checkArchiveClock() {
+ const next = getArchiveSignature();
+ if(next===archiveSignature) return;
+ archiveSignature=next;
+ renderPublicSalidas(appState, id=>{resetInscripcionFlow(appState,id); window.location.hash='#inscripcion';});
+ // Avoid resetting an unrelated form in progress.
+ if(appState.salidas.some(s=>s.id===appState.selectedSalidaId && isArchivedSalida(s))) syncInscripcionView(appState);
+ refreshArchiveViews(appState,refreshAllData,showGlobalBanner);
+}
+setInterval(checkArchiveClock, 30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) checkArchiveClock();});
 bootstrap();
