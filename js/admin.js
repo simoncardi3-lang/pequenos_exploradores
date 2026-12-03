@@ -440,7 +440,7 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
   });
 
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-muted);">No hay inscripciones que coincidan con los filtros.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">No hay inscripciones que coincidan con los filtros.</td></tr>`;
     return;
   }
 
@@ -454,9 +454,9 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
             .map(([k, v]) => `<div><small>${escapeHTML(k)}: ${escapeHTML(v)}</small></div>`)
             .join('');
           return `
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px; border-bottom:1px dashed var(--border); padding-bottom:4px;">
+            <div class="pe-ins-participant">
               <div>
-                • <strong>${escapeHTML(p.nombre)}</strong>${p.edad == null ? "" : ` (${escapeHTML(p.edad)} años)`}${extrasStr}
+                <strong>${escapeHTML(p.nombre)}</strong>${p.edad == null ? "" : ` (${escapeHTML(p.edad)} años)`}${extrasStr ? `<details class="pe-ins-details"><summary>Datos adicionales</summary>${extrasStr}</details>` : ""}
               </div>
               ${['pendiente_pago','pago_por_verificar','confirmada'].includes(insc.estado) ? `<button type="button" class="btn btn-danger-ghost btn-sm btn-del-single-part" data-insc-id="${escapeHTML(insc.id)}" data-part-idx="${pIdx}" title="Quitar este participante">
                 &times; Quitar
@@ -468,13 +468,13 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
 
       return `
         <tr>
-          <td><strong>${escapeHTML(insc.codigo)}</strong></td>
-          <td>${escapeHTML(salida?.nombre || 'Salida eliminada')}</td>
+          
+          <td class="pe-ins-activity"><strong>${escapeHTML(salida?.nombre || 'Salida eliminada')}</strong><details class="pe-ins-details"><summary>Código</summary><code>${escapeHTML(insc.codigo)}</code></details></td>
           <td>
             ${insc.acudiente_nombre && insc.acudiente_nombre !== 'Sin acudiente' ? `<strong>${escapeHTML(insc.acudiente_nombre)}</strong><br/>` : '<span style="color:var(--text-muted);">Sin responsable</span>'}
             ${insc.whatsapp && insc.whatsapp !== 'Sin teléfono' ? `<span>WA: ${escapeHTML(insc.whatsapp)}</span>` : ''}
             ${insc.correo ? `<br/><small>${escapeHTML(insc.correo)}</small>` : ''}
-            ${Object.entries(insc.campos_extra || {}).map(([k,v])=>`<br/><small>${escapeHTML(k)}: ${escapeHTML(v)}</small>`).join('')}
+            ${Object.keys(insc.campos_extra || {}).length ? `<details class="pe-ins-details"><summary>Datos adicionales</summary>${Object.entries(insc.campos_extra || {}).map(([k,v])=>`<div><small>${escapeHTML(k)}: ${escapeHTML(v)}</small></div>`).join('')}</details>` : ""}
           </td>
           <td>${partHtml || '<span style="color:var(--text-muted);">Sin participantes activos</span>'}</td>
           <td><strong>${formatCOP(insc.total_pagar)}</strong></td>
@@ -483,7 +483,7 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
           </td>
           <td>
             <div class="table-actions">
-              ${insc.estado==='pago_por_verificar' || insc.estado==='confirmada' ? `<button type="button" class="btn btn-outline btn-sm btn-ver-comprobante" data-id="${escapeHTML(insc.id)}">Comprobante</button>` : ''}
+              ${(insc.estado==='pago_por_verificar' || insc.estado==='confirmada') && Number(insc.total_pagar)>0 ? `<button type="button" class="btn btn-outline btn-sm btn-ver-comprobante" data-id="${escapeHTML(insc.id)}">Comprobante</button>` : ''}
               ${
                 ['pendiente_pago','pago_por_verificar'].includes(insc.estado)
                   ? `<button type="button" class="btn btn-primary btn-sm btn-confirm-pago" data-id="${escapeHTML(insc.id)}" data-valor="${escapeHTML(insc.total_pagar)}">Aprobar y Confirmar</button>`
