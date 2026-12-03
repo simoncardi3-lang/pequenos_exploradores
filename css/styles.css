@@ -1365,3 +1365,48 @@ h1, h2, h3, .hero-title, .section-title, .panel-title {
 .pe-wa-dialog p {margin:14px 0;line-height:1.5;}
 .pe-wa-dialog .pe-wa-boton {width:100%;box-sizing:border-box;}
 .pe-wa-cerrar {background:transparent;border:0;color:#475569;text-decoration:underline;cursor:pointer;padding:12px;font:inherit;}
+
+/* Panel Admin 2.0 — exclusivamente crear/editar salida */
+#modal-salida .modal-dialog { max-width: 960px; max-height: 94vh; max-height: 94dvh; overflow: hidden; border-radius: 16px; }
+#modal-salida .modal-header { flex: none; padding: 18px 26px; background: var(--surface); }
+#modal-salida .modal-header h2 { font-size: 1.55rem; }
+#form-modal-salida { min-height: 0; flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+#form-modal-salida .pe-editor-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px 26px; background: var(--bg); display: grid; gap: 16px; }
+#form-modal-salida .pe-editor-section { min-width: 0; margin: 0; padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; display: grid; gap: 14px; }
+#form-modal-salida .pe-editor-heading { display: flex; align-items: flex-start; gap: 12px; }
+#form-modal-salida .pe-editor-number { flex: none; width: 32px; height: 32px; display: grid; place-items: center; background: var(--navy); color: white; border-radius: 9px; font-weight: 700; }
+#form-modal-salida .pe-editor-heading h3 { margin: 0 0 3px; font-size: 1.12rem; }
+#form-modal-salida .form-group { margin: 0; min-width: 0; }
+#form-modal-salida .form-grid-2, #form-modal-salida .form-grid-3 { align-items: start; gap: 14px; }
+#form-modal-salida .form-grid-2 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+#form-modal-salida .form-grid-3 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+#form-modal-salida .form-grid-3 > :first-child { grid-column: 1/-1; }
+#form-modal-salida .form-control { min-height: 44px; }
+#form-modal-salida textarea { min-height: 104px; resize: vertical; }
+#form-modal-salida .checkbox-label { align-items: center; min-height: 32px; }
+#form-modal-salida .checkbox-label input { margin: 0; width: 19px; height: 19px; }
+#form-modal-salida .pe-editor-section > .checkbox-label, #form-modal-salida .switch-box { padding: 10px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; }
+#form-modal-salida .custom-field-item { display: grid; grid-template-columns: minmax(0,1fr); padding: 12px; }
+#form-modal-salida .custom-field-item strong { overflow-wrap: anywhere; }
+#form-modal-salida .custom-field-controls { flex-wrap: wrap; }
+#form-modal-salida .custom-field-controls .btn { margin-left: auto; }
+#form-modal-salida .custom-field-adder { align-items: stretch; }
+#form-modal-salida .custom-field-adder input { min-width: 0; }
+#form-modal-salida .custom-field-adder button { flex: none; }
+#form-modal-salida .chip-btn { min-height: 36px; padding: 7px 12px; }
+#form-modal-salida .modal-footer { flex: none; margin: 0; padding: 14px 26px; background: var(--surface); align-items: center; }
+#form-modal-salida .pe-editor-required { margin-right: auto; }
+#form-modal-salida .modal-footer .btn { min-height: 44px; }
+@media (max-width: 640px) {
+  #modal-salida { padding: 8px; }
+  #modal-salida .modal-dialog { max-height: 96vh; max-height: 96dvh; }
+  #modal-salida .modal-header, #form-modal-salida .modal-footer { padding: 12px; }
+  #form-modal-salida .pe-editor-scroll { padding: 12px; }
+  #form-modal-salida .pe-editor-section { padding: 14px; }
+  #form-modal-salida .form-grid-2, #form-modal-salida .form-grid-3 { grid-template-columns: minmax(0,1fr); }
+  #form-modal-salida .custom-field-adder { flex-wrap: wrap; }
+  #form-modal-salida .custom-field-adder button { width: 100%; }
+  #form-modal-salida .modal-footer { flex-wrap: wrap; }
+  #form-modal-salida .pe-editor-required { width: 100%; }
+  #form-modal-salida .modal-footer .btn { flex: 1; }
+}
