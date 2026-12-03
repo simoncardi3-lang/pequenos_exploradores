@@ -1430,3 +1430,14 @@ h1, h2, h3, .hero-title, .section-title, .panel-title {
 #tab-inscripciones .table-actions .btn { white-space: normal; width: 100%; }
 #pe-duplicados-admin { padding: 10px 14px; font-size: .85rem; overflow-wrap: anywhere; margin: 0; }
 @media(max-width: 700px) { #view-admin > .container { padding: 0 12px; } #tab-inscripciones .table-responsive { overflow-x: auto; } }
+
+/* Funcional 1.2: historial administrativo */
+#tab-historial .history-list { display:grid; gap:12px; margin-top:16px; }
+#tab-historial .history-entry { border:1px solid var(--border); border-radius:12px; background:var(--white, #fff); overflow:hidden; }
+#tab-historial summary { cursor:pointer; padding:16px; color:var(--navy); }
+#tab-historial summary strong { margin-inline:8px; overflow-wrap:anywhere; }
+#tab-historial summary span { display:inline-block; color:var(--text-muted); font-size:.9rem; }
+#tab-historial summary:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
+#tab-historial .history-names { border-top:1px solid var(--border); padding:16px 24px; }
+#tab-historial .history-names ol { padding-left:24px; margin:10px 0; }
+#tab-historial .history-names li { padding:4px 0; overflow-wrap:anywhere; }
