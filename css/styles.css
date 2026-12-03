@@ -1410,3 +1410,23 @@ h1, h2, h3, .hero-title, .section-title, .panel-title {
   #form-modal-salida .pe-editor-required { width: 100%; }
   #form-modal-salida .modal-footer .btn { flex: 1; }
 }
+
+/* Panel Admin 2.1: inscripciones */
+#view-admin > .container { max-width: 1500px; }
+#tab-inscripciones .data-table { table-layout: fixed; min-width: 850px; font-size: .94rem; }
+#tab-inscripciones th:nth-child(1) { width: 19%; }
+#tab-inscripciones th:nth-child(2) { width: 22%; }
+#tab-inscripciones th:nth-child(3) { width: 26%; }
+#tab-inscripciones th:nth-child(4) { width: 9%; }
+#tab-inscripciones th:nth-child(5) { width: 11%; }
+#tab-inscripciones th:nth-child(6) { width: 13%; }
+#tab-inscripciones td { overflow-wrap: anywhere; padding: 16px 12px; line-height: 1.5; }
+#tab-inscripciones tbody tr:nth-child(even) { background: var(--surface-alt); }
+#tab-inscripciones .pe-ins-details { margin-top: 6px; font-size: .82rem; color: var(--text-muted); }
+#tab-inscripciones .pe-ins-details summary { cursor: pointer; color: var(--navy); font-weight: 600; }
+#tab-inscripciones .pe-ins-details code { display: block; overflow-wrap: anywhere; white-space: normal; user-select: all; }
+#tab-inscripciones .pe-ins-participant { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; background: var(--surface); }
+#tab-inscripciones .pe-ins-participant .btn { margin-top: 6px; }
+#tab-inscripciones .table-actions .btn { white-space: normal; width: 100%; }
+#pe-duplicados-admin { padding: 10px 14px; font-size: .85rem; overflow-wrap: anywhere; margin: 0; }
+@media(max-width: 700px) { #view-admin > .container { padding: 0 12px; } #tab-inscripciones .table-responsive { overflow-x: auto; } }
