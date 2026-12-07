@@ -1,4 +1,4 @@
-import { isArchivedSalida } from './utils.js';
+import { isArchivedSalida, familyPhase } from './utils.js';
 import { refreshArchiveViews } from './admin.js';
 import { historial, olvidar, mostrarMisInscripciones } from './dispositivo.js';
 // ============================================================================
@@ -120,6 +120,7 @@ async function refreshAllData() {
 
     syncInscripcionView(appState);
     archiveSignature = getArchiveSignature();
+    familySignature = getFamilySignature();
     if (appState.adminUser) {
       await loadAdminData(appState, refreshAllData, showGlobalBanner);
     }
@@ -166,8 +167,12 @@ function showGlobalBanner(message, type = 'info', autoHide = true) {
 }
 
 let archiveSignature = '';
+let familySignature = '';
+function getFamilySignature(){return JSON.stringify((appState.misInscripciones||[]).map(i=>[i.id,familyPhase(appState.salidas.find(s=>s.id===i.salida_id),i)]));}
 function getArchiveSignature() { return JSON.stringify(appState.salidas.filter(s=>isArchivedSalida(s)).map(s=>s.id)); }
 function checkArchiveClock() {
+ const familyNext=getFamilySignature();
+ if(familyNext!==familySignature){familySignature=familyNext;mostrarMisInscripciones(appState,refreshAllData);}
  const next = getArchiveSignature();
  if(next===archiveSignature) return;
  archiveSignature=next;
