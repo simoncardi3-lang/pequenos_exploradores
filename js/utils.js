@@ -114,15 +114,5 @@ export function archiveAt(s) {
 }
 export function isArchivedSalida(s, now=Date.now()) { return now>=archiveAt(s); }
 
-// Estados de presentación; no modifican registros ni permisos del servidor.
-export function isPendingPayment(i) { return ['pendiente_pago','pago_por_verificar'].includes(i.estado); }
-export function familyPhase(s, i, now=Date.now()) {
-  if (!s || s.estado==='cancelada') return 'normal';
-  const end=archiveAt(s)-86400000;
-  if (now<end) return 'normal';
-  if (now>=end+5*86400000 && !isPendingPayment(i)) return 'hidden';
-  return 'finished';
-}
-export function visibleAdminRegistration(s, i, now=Date.now()) {
-  return !s || s.estado==='cancelada' || !isArchivedSalida(s,now) || isPendingPayment(i);
-}
+export function salidaFinalizada(s, now=Date.now()) { return !!s && s.estado!=="cancelada" && now>=archiveAt(s)-86400000; }
+export function ocultarInscripcionRealizada(i,s,now=Date.now()) { return salidaFinalizada(s,now) && !["pendiente_pago","pago_por_verificar"].includes(i.estado) && now>=archiveAt(s)+4*86400000; }

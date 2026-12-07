@@ -1,4 +1,4 @@
-import { isArchivedSalida, isPendingPayment, visibleAdminRegistration } from './utils.js';
+import { isArchivedSalida } from './utils.js';
 import { setSafeImage } from './utils.js';
 // ============================================================================
 // PANEL ADMINISTRATIVO CON GESTIÓN DE LOGOS, TALLERES Y PARTICIPANTES
@@ -283,7 +283,7 @@ function renderAdminKPIs(state) {
   const abiertas = state.salidas.filter((s) => s.estado === 'abierta' && !isArchivedSalida(s)).length;
   const porVerificar = adminInscripciones.filter((i) => i.estado === 'pago_por_verificar').length;
   const pendientes = adminInscripciones.filter((i) => i.estado === 'pendiente_pago').length;
-  const confirmadas = adminInscripciones.filter((i) => i.estado === 'confirmada');
+  const confirmadas = adminInscripciones.filter((i) => i.estado === 'confirmada' && state.salidas.some(s => s.id === i.salida_id && s.estado !== 'cancelada' && !isArchivedSalida(s)));
   const recaudo = confirmadas.reduce((acc, item) => acc + Number(item.valor_verificado ?? item.total_pagar ?? 0), 0);
 
   const elSalidas = document.getElementById('kpi-salidas');
@@ -305,7 +305,7 @@ function renderAdminSalidasAndLists(state, refreshAllData, notifyBanner) {
 
   const activeSalidas = state.salidas.filter(s => !isPastSalida(s));
   if (activeSalidas.length === 0) {
-    container.innerHTML = `<div class="state-box"><p>No has creado ninguna salida todavía. Haz clic en "+ Crear Nueva Salida".</p></div>`;
+    container.innerHTML = `<div class="state-box"><p>No hay salidas vigentes. Consulta el historial para ver actividades realizadas. Haz clic en "+ Crear Nueva Salida".</p></div>`;
     return;
   }
 
@@ -444,20 +444,20 @@ function populateSalidaFilter(state) {
   select.innerHTML =
     `<option value="">Todas las salidas</option>` +
     state.salidas
-      .filter(s => !isPastSalida(s) || adminInscripciones.some(i => i.salida_id===s.id && isPendingPayment(i)))
-      .map((s) => `<option value="${escapeHTML(s.id)}">${escapeHTML(s.nombre)}${isPastSalida(s) ? " (pagos pendientes)" : ""}</option>`)
+      .filter(s => !isPastSalida(s) || adminInscripciones.some(i => i.salida_id === s.id && ['pendiente_pago','pago_por_verificar'].includes(i.estado)))
+      .map((s) => `<option value="${escapeHTML(s.id)}">${escapeHTML(s.nombre)}</option>`)
       .join('');
-  select.value = [...select.options].some(o=>o.value===current) ? current : "";
+  select.value = [...select.options].some(o => o.value === current) ? current : '';
 }
 
-function filteredAdminRegistrations(state) {
+function filteredInscripciones(state) {
   const search = document.getElementById('filter-inscripcion-search')?.value.trim().toLowerCase() || '';
   const salidaId = document.getElementById('filter-inscripcion-salida')?.value || '';
   const estado = document.getElementById('filter-inscripcion-estado')?.value || '';
 
   return adminInscripciones.filter((insc) => {
     if (salidaId && insc.salida_id !== salidaId) return false;
-    if (!visibleAdminRegistration(state.salidas.find(s=>s.id===insc.salida_id), insc)) return false;
+    if (!['pendiente_pago','pago_por_verificar'].includes(insc.estado) && state.salidas.some(s=>s.id===insc.salida_id && isPastSalida(s))) return false;
     if (estado ? insc.estado !== estado : !['pendiente_pago','pago_por_verificar','confirmada'].includes(insc.estado)) return false;
     if (search) {
       const blob = [
@@ -472,13 +472,14 @@ function filteredAdminRegistrations(state) {
     }
     return true;
   });
-
 }
 
 function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
-  const tbody = document.getElementById("admin-inscripciones-tbody");
+  const tbody = document.getElementById('admin-inscripciones-tbody');
   if (!tbody) return;
-  const filtered = filteredAdminRegistrations(state);
+
+  const filtered = filteredInscripciones(state);
+
   if (filtered.length === 0) {
     tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">No hay inscripciones que coincidan con los filtros.</td></tr>`;
     return;
@@ -958,7 +959,7 @@ function exportInscripcionesCSV(state) {
     'Valor_Total_COP'
   ];
 
-  const rows = filteredAdminRegistrations(state).map((i) => {
+  const rows = filteredInscripciones(state).map((i) => {
     const sal = state.salidas.find((s) => s.id === i.salida_id);
     const parts = (i.participantes || [])
       .map((p) => {
@@ -988,9 +989,9 @@ function exportInscripcionesCSV(state) {
 }
 export function refreshArchiveViews(state, refreshAllData, notifyBanner) {
  if (!state.adminUser) return;
- populateSalidaFilter(state);
  renderAdminKPIs(state);
  renderAdminSalidasAndLists(state, refreshAllData, notifyBanner);
+ populateSalidaFilter(state);
  renderAdminInscripcionesTable(state, refreshAllData, notifyBanner);
  if (!document.getElementById('tab-historial')?.classList.contains('hidden')) renderHistory(state);
 }
