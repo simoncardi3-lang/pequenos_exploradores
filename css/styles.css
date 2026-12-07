@@ -1441,3 +1441,5 @@ h1, h2, h3, .hero-title, .section-title, .panel-title {
 #tab-historial .history-names { border-top:1px solid var(--border); padding:16px 24px; }
 #tab-historial .history-names ol { padding-left:24px; margin:10px 0; }
 #tab-historial .history-names li { padding:4px 0; overflow-wrap:anywhere; }
+
+.pe-salida-realizada { color: #17643b; font-weight: 700; }
