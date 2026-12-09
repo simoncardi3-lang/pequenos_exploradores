@@ -14,6 +14,23 @@ import {
 } from './utils.js';
 
 let adminInscripciones = [];
+let restoringSalida = false;
+let editingArchived = false;
+let historyActions = null;
+async function deleteSalida(salida, refresh, notify) {
+ if (adminInscripciones.some(i=>i.salida_id===salida.id)) { notify('No puedes eliminar una salida con inscripciones. Archívala para conservar los datos.', 'error'); return; }
+ if (!window.confirm('¿Eliminar definitivamente esta actividad sin inscripciones?')) return;
+ const {error}=await supabase.from('salidas').delete().eq('id',salida.id).select('id').single();
+ if(error) { notify('No se pudo eliminar. Comprueba que no existan inscripciones.', 'error'); return; }
+ notify('Actividad eliminada.', 'success'); await refresh();
+}
+async function archiveSalida(salida, refresh, notify) {
+ if (!window.confirm('¿Archivar esta actividad y cerrar sus inscripciones? Se conservan los registros y pagos.')) return;
+ const {error}=await supabase.from('salidas').update({archivada_manual:true,estado:'cerrada'}).eq('id',salida.id).select('id').single();
+ if(error) { notify('No se pudo archivar. Comprueba la migración RC3.3.', 'error'); return; }
+ notify('Actividad archivada.', 'success'); await refresh();
+}
+
 function isPastSalida(s) { return isArchivedSalida(s) && s.estado !== 'cancelada'; }
 function renderHistory(state) {
   const container = document.getElementById('admin-history-list');
@@ -39,6 +56,12 @@ function renderHistory(state) {
       if (names.length) body.append(list); else { const empty=document.createElement('p'); empty.textContent='No hay participantes confirmados.'; body.append(empty); }
       details.append(body);
     });
+    const actions=document.createElement('div'); actions.className='history-actions';
+    const add=(label,fn)=>{const b=document.createElement('button'); b.type='button'; b.className='btn btn-outline btn-sm'; b.textContent=label; b.addEventListener('click',fn); actions.append(b);};
+    add('Editar',()=>openSalidaModal(salida));
+    add('Restaurar al catálogo',()=>openSalidaModal(salida,true));
+    add('Eliminar',()=>historyActions && deleteSalida(salida,...historyActions));
+    details.append(actions);
     container.append(details);
   }
 }
@@ -56,6 +79,7 @@ const STATUS_NAMES = {
 
 
 export function initAdminModule(state, refreshAllData, notifyBanner) {
+  historyActions = [refreshAllData, notifyBanner];
   const formLogin = document.getElementById('form-admin-login');
   formLogin?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -373,6 +397,7 @@ function renderAdminSalidasAndLists(state, refreshAllData, notifyBanner) {
             </div>
             <div class="admin-salida-actions">
               <button type="button" class="btn btn-outline btn-sm btn-edit-salida" data-id="${escapeHTML(salida.id)}">Editar</button>
+              <button type="button" class="btn btn-outline btn-sm btn-archive-salida" data-id="${escapeHTML(salida.id)}">Archivar</button>
               <button type="button" class="btn btn-danger-ghost btn-sm btn-del-salida" data-id="${escapeHTML(salida.id)}" data-nombre="${escapeHTML(salida.nombre)}">Eliminar</button>
             </div>
           </div>
@@ -409,21 +434,8 @@ function renderAdminSalidasAndLists(state, refreshAllData, notifyBanner) {
     });
   });
 
-  container.querySelectorAll('.btn-del-salida').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const ok = window.confirm(
-        `¿Seguro que deseas eliminar la salida "${btn.dataset.nombre}" y todas sus inscripciones asociadas?`
-      );
-      if (!ok) return;
-      const { error } = await supabase.from('salidas').delete().eq('id', btn.dataset.id);
-      if (error) {
-        notifyBanner(`Error al eliminar: ${error.message}`, 'error');
-      } else {
-        notifyBanner('Salida eliminada correctamente.', 'success');
-        await refreshAllData();
-      }
-    });
-  });
+  container.querySelectorAll('.btn-del-salida').forEach(btn=>btn.addEventListener('click',()=>{const sal=state.salidas.find(s=>s.id===btn.dataset.id); if(sal) deleteSalida(sal,refreshAllData,notifyBanner);}));
+  container.querySelectorAll('.btn-archive-salida').forEach(btn=>btn.addEventListener('click',()=>{const sal=state.salidas.find(s=>s.id===btn.dataset.id); if(sal) archiveSalida(sal,refreshAllData,notifyBanner);}));
 
   container.querySelectorAll('.btn-copy-lista').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -580,7 +592,9 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
 
 }
 
-function openSalidaModal(salida = null) {
+function openSalidaModal(salida = null, restore = false) {
+  restoringSalida = restore;
+  editingArchived = !!salida && isArchivedSalida(salida);
   const modal = document.getElementById('modal-salida');
   if (!modal) return;
 
@@ -618,7 +632,8 @@ function openSalidaModal(salida = null) {
   }
 
   setVal('sal-cupo', salida?.cupo_maximo ?? 25);
-  setVal('sal-estado', salida?.estado || 'abierta');
+  setVal('sal-estado', restore ? 'cerrada' : (salida?.estado || 'abierta'));
+  if (restore && titleEl) titleEl.textContent = 'Restaurar al catálogo — revisa fecha y cierre';
   setVal('sal-recomendaciones', salida?.recomendaciones || '');
   
   if (salida?.fecha_cierre) {
@@ -810,6 +825,14 @@ async function saveSalidaFromModal(refreshAllData, notifyBanner) {
     campos_acompanantes: []
   };
 
+  if (editingArchived && !restoringSalida) { payload.archivada_manual=true; payload.estado='cerrada'; }
+  if (restoringSalida) {
+    const today = new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+    const part = k=>today.find(x=>x.type===k).value;
+    const localDate = `${part('year')}-${part('month')}-${part('day')}`;
+    if (payload.fecha <= localDate || !['abierta','cerrada'].includes(payload.estado) || (payload.estado==='abierta' && payload.fecha_cierre && Date.parse(payload.fecha_cierre)<=Date.now())) { notifyBanner('Para restaurar, elige una fecha futura y revisa el estado y cierre de inscripciones.', 'error'); return; }
+    payload.archivada_manual=false;
+  }
   const btn = document.getElementById('btn-save-salida');
   if (btn) btn.disabled = true;
 

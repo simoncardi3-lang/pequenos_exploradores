@@ -112,7 +112,7 @@ export function archiveAt(s) {
   }
   return day+end+86400000;
 }
-export function isArchivedSalida(s, now=Date.now()) { return now>=archiveAt(s); }
+export function isArchivedSalida(s, now=Date.now()) { return !!s?.archivada_manual || now>=archiveAt(s); }
 
 export function salidaFinalizada(s, now=Date.now()) { return !!s && s.estado!=="cancelada" && now>=archiveAt(s)-86400000; }
 export function ocultarInscripcionRealizada(i,s,now=Date.now()) { return salidaFinalizada(s,now) && !["pendiente_pago","pago_por_verificar"].includes(i.estado) && now>=archiveAt(s)+4*86400000; }
