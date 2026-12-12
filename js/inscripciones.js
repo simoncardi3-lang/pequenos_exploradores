@@ -9,6 +9,8 @@ import { supabase } from './supabase.js';
 import { escapeHTML, formatCOP, formatDateES } from './utils.js';
 
 let participantesDraft = [];
+let acudientesDraft = [];
+let salidaFormularioId = null;
 let enviando = false;
 
 export function initInscripcionModule(state, onRegistrationSuccess) {
@@ -35,6 +37,13 @@ export function initInscripcionModule(state, onRegistrationSuccess) {
     });
   }
 
+  document.getElementById('btn-add-acudiente')?.addEventListener('click', () => {
+    const salida = state.salidas.find(s=>s.id===state.selectedSalidaId);
+    if (!salida || salida.requiere_acudiente===false || acudientesDraft.length>=MAX_ADICIONALES) return;
+    acudientesDraft.push(nuevoAcudiente());
+    renderAcudientesAdicionales(salida);
+  });
+
   if (form) {
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -57,6 +66,8 @@ export function resetInscripcionFlow(state, preselectedSalidaId = null) {
 
   const form = document.getElementById('form-inscripcion');
   if (form) form.reset();
+  acudientesDraft = [];
+  salidaFormularioId = null;
   
   const errBox = document.getElementById('inscripcion-error');
   if (errBox) errBox.classList.add('hidden');
@@ -86,10 +97,12 @@ export function syncInscripcionView(state) {
     const resumenBox = document.getElementById('inscripcion-salida-resumen');
     if (resumenBox) resumenBox.classList.add('hidden');
     if (btnSubmit) btnSubmit.disabled = true;
+    mostrarPagoFormulario(state,null);
+    renderAcudientesAdicionales(null);
     return;
   }
 
-  if (btnSubmit) btnSubmit.disabled = false;
+  if (btnSubmit) btnSubmit.disabled = enviando;
 
   selectSalida.innerHTML = abiertas
     .map(
@@ -107,7 +120,13 @@ export function syncInscripcionView(state) {
 
   const salida = state.salidas.find((s) => s.id === state.selectedSalidaId);
   if (!salida) return;
-
+  const cambioSalida = salidaFormularioId !== salida.id;
+  if(cambioSalida){
+    acudientesDraft=[];
+    const file=document.getElementById('pe-comprobante-inscripcion');if(file)file.value='';
+    document.getElementById('adult-extra-form')?.replaceChildren();
+    salidaFormularioId=salida.id;
+  }
   const cupoInfo = state.cuposMap.get(salida.id) || { reservados: 0 };
   const disponibles = Math.max(salida.cupo_maximo - cupoInfo.reservados, 0);
 
@@ -150,14 +169,17 @@ export function syncInscripcionView(state) {
 
   const adultBox = document.getElementById('adult-extra-form');
   if (adultBox) {
+    const oldValues=new Map([...adultBox.querySelectorAll("input[data-adult-field]")].map(i=>[i.dataset.adultField,i.value]));
     adultBox.replaceChildren();
     if (salida.requiere_acudiente !== false) for (const f of (salida.campos_acudiente || []).filter(f=>f.visible !== false)) {
       const wrap=document.createElement('div'); wrap.className='form-group';
       const label=document.createElement('label'); label.className='form-label'; label.textContent=f.label+(f.required?' *':'');
-      const input=document.createElement('input'); input.type='text'; input.className='form-control'; input.maxLength=2000; input.required=!!f.required; input.dataset.adultField=f.label;
+      const input=document.createElement('input'); input.type='text'; input.className='form-control'; input.maxLength=2000; input.required=!!f.required; input.dataset.adultField=f.label; input.value=oldValues.get(f.label)||'';
       label.append(input); wrap.append(label); adultBox.append(wrap);
     }
   }
+  renderAcudientesAdicionales(salida);
+  mostrarPagoFormulario(state,salida);
   ensureHabeasDataBox();
 
   const camposSalida = salida.campos_personalizados || [];
@@ -180,7 +202,7 @@ export function syncInscripcionView(state) {
   if (totalNota) {
     totalNota.textContent = esSinCosto
       ? 'Actividad sin costo económico · Inscripción inmediata'
-      : 'Tarifa única familiar (independiente de la cantidad de niños o jóvenes inscritos)';
+      : 'Tarifa única familiar. El cupo se asigna al enviar la inscripción con el comprobante.';
   }
 }
 
@@ -361,166 +383,129 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
     }
   }
 
+  const esSinCosto = salida.es_gratuita || Number(salida.precio_familia) === 0;
+  const totalEsperado = esSinCosto ? 0 : Number(salida.precio_familia);
+  if (!Number.isSafeInteger(totalEsperado) || totalEsperado<0 || totalEsperado>2147483647) {showFormError('Valor de actividad inválido.');return;}
   enviando = true;
-  if (btnSubmit) {
-    btnSubmit.disabled = true;
-    btnSubmit.textContent = 'REGISTRANDO INSCRIPCIÓN...';
-  }
-
+  if (btnSubmit) {btnSubmit.disabled = true;btnSubmit.textContent = 'REGISTRANDO INSCRIPCIÓN...';}
   try {
-    const dispositivo = tokenRegistro();
-
-    const { data, error } = await supabase.rpc('registrar_inscripcion_familiar_v2', {
-      p_dispositivo: dispositivo,
-      p_salida_id: salida.id,
-      p_acudiente_nombre: acudienteNombre || 'Sin acudiente',
-      p_whatsapp: whatsappFinal,
-      p_correo: correo || '',
-      p_participantes: participantesValidos,
-      p_acompanantes: [],
-      p_campos_extra: adultExtra,
-      p_autorizacion_datos: true
+    const adicionales=validarAcudientesAdicionales(salida);
+    const comprobante=await leerComprobante(salida);
+    const dispositivo=tokenRegistro();
+    const {data,error}=await supabase.rpc('registrar_inscripcion_familiar_v3',{
+      p_dispositivo:dispositivo,p_salida_id:salida.id,p_acudiente_nombre:acudienteNombre||'Sin acudiente',
+      p_whatsapp:whatsappFinal,p_correo:correo||'',p_participantes:participantesValidos,p_campos_extra:adultExtra,
+      p_autorizacion_datos:true,p_acudientes_adicionales:adicionales,p_total_esperado:totalEsperado,
+      p_mime:comprobante.mime,p_base64:comprobante.base64
     });
-
-    if (error) throw error;
-
-
-
-    renderPaymentStep(state, salida, data, dispositivo);
-    try { await onRegistrationSuccess(); } catch { /* La inscripción ya fue guardada. */ }
-  } catch (err) {
-    showFormError(err.message || 'Ocurrió un error al registrar la inscripción.');
+    if(error)throw error;
+    if(!data?.id)throw new Error('No se pudo comprobar el resultado. Revisa Mis inscripciones antes de intentar nuevamente.');
+    renderPaymentStep(state,salida,data);
+    try {await onRegistrationSuccess();}catch {/* La inscripción ya se guardó. */}
+  } catch(err) {
+    showFormError(err.message||'No se pudo registrar. Revisa Mis inscripciones antes de intentar nuevamente.');
   } finally {
-    enviando = false;
-    if (btnSubmit) {
-      btnSubmit.disabled = false;
-      btnSubmit.textContent = 'CONTINUAR CON LA INSCRIPCIÓN';
-    }
+    enviando=false;
+    if(btnSubmit){btnSubmit.disabled=false;btnSubmit.textContent='CONFIRMAR INSCRIPCIÓN';}
   }
 }
 
-function renderPaymentStep(state, salida, registro, dispositivo) {
+function renderPaymentStep(state,salida,registro){
+  const formWrap=document.getElementById('inscripcion-form-wrapper');
+  const pagoWrap=document.getElementById('inscripcion-pago-wrapper');
+  formWrap?.classList.add('hidden');pagoWrap?.classList.remove('hidden');
+  const free=Number(registro.total_pagar)===0;
+  const title=document.querySelector('#inscripcion-pago-wrapper .panel-title');
+  const subtitle=document.getElementById('res-subtitulo');
+  if(title)title.textContent=free?'¡Inscripción confirmada!':'¡Inscripción y comprobante recibidos!';
+  if(subtitle)subtitle.textContent=free?'Tu cupo ha quedado confirmado.':'Tu inscripción se registró correctamente. El administrador verificará el comprobante.';
+  const set=(id,text)=>{const el=document.getElementById(id);if(el)el.textContent=text;};
+  set('res-actividad',salida.nombre);
+  set('res-codigo','');
+  const primary=registro.acudiente_nombre&&registro.acudiente_nombre!=='Sin acudiente'?[registro.acudiente_nombre]:[];
+  const adults=[...primary,...(registro.acudientes_adicionales||[]).map(a=>a.nombre)];
+  set('res-acudiente',adults.join('; '));
+  document.getElementById('res-acudiente-row-receipt')?.classList.toggle('hidden',!adults.length);
+  set('res-participantes',(registro.participantes||[]).map(p=>p.nombre+(p.edad==null?'':` (${p.edad} años)`)).join('; '));
+  set('res-total',free?'$0 COP (Sin costo)':`${formatCOP(registro.total_pagar)} COP`);
+  const file=document.getElementById('pe-comprobante-inscripcion');if(file)file.value='';
   void invitacionRecibo(registro.id);
-  const formWrap = document.getElementById('inscripcion-form-wrapper');
-  const pagoWrap = document.getElementById('inscripcion-pago-wrapper');
-  if (formWrap) formWrap.classList.add('hidden');
-  if (pagoWrap) pagoWrap.classList.remove('hidden');
+}
 
-  const esSinCosto = Number(registro.total_pagar) === 0;
-  
-  const titleEl = document.querySelector('#inscripcion-pago-wrapper .panel-title');
-  const subtitleEl = document.getElementById('res-subtitulo');
-  const nequiBox = document.getElementById('nequi-payment-box');
-  const brebBox = document.getElementById('breb-payment-box');
-  const selectorPagos = document.getElementById('selector-medios-pago');
-  const btnNequi = document.getElementById('elegir-nequi');
-  const btnBreb = document.getElementById('elegir-breb');
-  const btnCopiarBreb = document.getElementById('btn-copiar-breb');
-  const llaveBreb = String(state.config?.llave_breb || '').trim();
-  const llaveVisible = document.getElementById('breb-llave-visible');
-  if (llaveVisible) llaveVisible.textContent = llaveBreb;
-  if (btnBreb) btnBreb.classList.toggle('hidden', !llaveBreb);
-  const waActionBox = document.querySelector('.wa-action-box');
-  const codigoRow = document.getElementById('res-codigo')?.closest('.receipt-row, div');
-
-  if (esSinCosto) {
-    if (titleEl) titleEl.textContent = '¡Felicitaciones, estás inscrito!';
-    if (subtitleEl) subtitleEl.textContent = `Tu cupo para "${salida.nombre}" ha quedado registrado exitosamente. Te esperamos.`;
-    
-    if (nequiBox) nequiBox.classList.add('hidden');
-    if (brebBox) brebBox.classList.add('hidden');
-    if (selectorPagos) selectorPagos.classList.add('hidden');
-    if (waActionBox) waActionBox.classList.add('hidden');
-    if (codigoRow) codigoRow.style.display = 'none';
-
-    const receiptCard = document.getElementById('inscripcion-pago-wrapper');
-    if (receiptCard) {
-      receiptCard.style.animation = 'fadeInScale 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards';
+const MAX_ADICIONALES = 9;
+function nuevoAcudiente(){ return {nombre:'', whatsapp:'', correo:'', extra:Object.create(null)}; }
+function renderAcudientesAdicionales(salida){
+  const root=document.getElementById('lista-acudientes-adicionales');
+  const add=document.getElementById('btn-add-acudiente');
+  if(!root || !add)return;
+  root.replaceChildren();
+  const enabled=!!salida && salida.requiere_acudiente!==false;
+  add.classList.toggle('hidden',!enabled);
+  add.disabled=acudientesDraft.length>=MAX_ADICIONALES;
+  if(!enabled)return;
+  const makeField=(root,labelText,type,value,maxLength,required,onChange)=>{
+    const wrap=document.createElement('div');wrap.className='form-group';
+    const label=document.createElement('label');label.className='form-label';label.textContent=labelText+(required?' *':'');
+    const input=document.createElement('input');input.type=type;input.className='form-control';input.maxLength=maxLength;input.required=required;input.value=value||'';
+    input.addEventListener('input',()=>onChange(input.value));label.append(input);wrap.append(label);root.append(wrap);
+  };
+  acudientesDraft.forEach((a,index)=>{
+    const card=document.createElement('div');card.className='pe-guardian-card';
+    const head=document.createElement('div');head.className='form-section-head';
+    const title=document.createElement('strong');title.textContent=`Acudiente ${index+2}`;
+    const remove=document.createElement('button');remove.type='button';remove.className='btn btn-danger-ghost btn-sm';remove.textContent='Quitar';remove.onclick=()=>{acudientesDraft.splice(index,1);renderAcudientesAdicionales(salida);};head.append(title,remove);card.append(head);
+    const fields=document.createElement('div');fields.className='form-grid-2';card.append(fields);
+    makeField(fields,'Nombre completo','text',a.nombre,200,true,v=>a.nombre=v);
+    makeField(fields,'WhatsApp','tel',a.whatsapp,40,true,v=>a.whatsapp=v);
+    if(salida.solicitar_correo)makeField(fields,'Correo electrónico','email',a.correo,254,true,v=>a.correo=v);
+    for(const f of (salida.campos_acudiente||[]).filter(f=>f.visible!==false))makeField(fields,f.label,'text',a.extra[f.label],2000,!!f.required,v=>a.extra[f.label]=v);
+    root.append(card);
+  });
+}
+function validarAcudientesAdicionales(salida){
+  if(salida.requiere_acudiente===false)return [];
+  return acudientesDraft.map((a,index)=>{
+    const nombre=a.nombre.trim(), whatsapp=a.whatsapp.trim(), correo=salida.solicitar_correo?a.correo.trim():'';
+    if(!nombre||nombre.length>200)throw new Error(`Completa el nombre del acudiente ${index+2}.`);
+    if(!/^[+\d ()-]{7,40}$/.test(whatsapp)||whatsapp.replace(/\D/g,'').length<7||whatsapp.replace(/\D/g,'').length>15)throw new Error(`Completa un WhatsApp válido del acudiente ${index+2}.`);
+    if(salida.solicitar_correo&&(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)||correo.length>254))throw new Error(`Completa un correo válido del acudiente ${index+2}.`);
+    const extra=Object.create(null);
+    for(const f of (salida.campos_acudiente||[]).filter(f=>f.visible!==false)){
+      const val=String(a.extra[f.label]||'').trim();
+      if((f.required&&!val)||val.length>2000)throw new Error(`Revisa el campo ${f.label} del acudiente ${index+2}.`);
+      extra[f.label]=val;
     }
-  } else {
-    if (titleEl) titleEl.textContent = '¡Preinscripción Registrada!';
-    if (subtitleEl) subtitleEl.textContent = 'Tu cupo está reservado durante 3 días. Adjunta el comprobante en Mis inscripciones.';
-    if (nequiBox) nequiBox.classList.remove('hidden');
-    if (brebBox) brebBox.classList.add('hidden');
-    if (selectorPagos) selectorPagos.classList.toggle('hidden', !llaveBreb);
-    if (waActionBox) waActionBox.classList.remove('hidden');
-    if (codigoRow) codigoRow.style.display = 'none';
-
-    const qrImg = document.getElementById('nequi-qr-img');
-    const qrPlaceholder = document.getElementById('nequi-qr-placeholder');
-    if (state.config?.qr_nequi_url) {
-      if (qrImg) { setSafeImage(qrImg, state.config.qr_nequi_url); }
-      if (qrPlaceholder) qrPlaceholder.classList.toggle('hidden', !!qrImg?.getAttribute('src'));
-      if (qrImg) qrImg.onerror = () => { qrImg.classList.add('hidden'); qrPlaceholder?.classList.remove('hidden'); };
-    } else {
-      if (qrImg) qrImg.classList.add('hidden');
-      if (qrPlaceholder) qrPlaceholder.classList.remove('hidden');
-    }
-
-    let medioPago = 'Nequi';
-
-    const seleccionarMedio = (medio) => {
-      if (medio === 'Bre-B' && !llaveBreb) return;
-      medioPago = medio;
-      nequiBox?.classList.toggle('hidden', medio !== 'Nequi');
-      brebBox?.classList.toggle('hidden', medio !== 'Bre-B');
-      btnNequi?.classList.toggle('btn-primary', medio === 'Nequi');
-      btnNequi?.classList.toggle('btn-outline', medio !== 'Nequi');
-      btnBreb?.classList.toggle('btn-primary', medio === 'Bre-B');
-      btnBreb?.classList.toggle('btn-outline', medio !== 'Bre-B');
-      btnNequi?.setAttribute('aria-pressed', String(medio === 'Nequi'));
-      btnBreb?.setAttribute('aria-pressed', String(medio === 'Bre-B'));
-    };
-
-    if (btnNequi) btnNequi.onclick = () => seleccionarMedio('Nequi');
-    if (btnBreb) btnBreb.onclick = () => seleccionarMedio('Bre-B');
-    if (btnCopiarBreb) {
-      btnCopiarBreb.onclick = async () => {
-        try {
-          await navigator.clipboard.writeText(llaveBreb);
-          btnCopiarBreb.textContent = '¡Llave copiada!';
-        } catch {
-          window.prompt('Copia la llave Bre-B:', llaveBreb);
-        }
-      };
-    }
-    seleccionarMedio('Nequi');
-  }
-
-  const incluirEdad = salida.incluir_edad !== false;
-  const nombresParticipantes = (registro.participantes || [])
-    .map((p) => {
-      const extrasStr = Object.entries(p.extra || {})
-        .map(([k, v]) => `${k}: ${v}`)
-        .join(', ');
-      return incluirEdad ? `${p.nombre} (${p.edad} años${extrasStr ? ' - ' + extrasStr : ''})` : `${p.nombre}${extrasStr ? ' - ' + extrasStr : ''}`;
-    })
-    .join('; ');
-
-  const resCodigo = document.getElementById('res-codigo');
-  const resActividad = document.getElementById('res-actividad');
-  if (resCodigo) resCodigo.textContent = "";
-  if (resActividad) resActividad.textContent = salida.nombre;
-
-  const acudienteRowReceipt = document.getElementById('res-acudiente-row-receipt');
-  if (salida.requiere_acudiente === false) {
-    if (acudienteRowReceipt) acudienteRowReceipt.classList.add('hidden');
-  } else {
-    if (acudienteRowReceipt) acudienteRowReceipt.classList.remove('hidden');
-    const resAcudiente = document.getElementById('res-acudiente');
-    if (resAcudiente) {
-      resAcudiente.textContent =
-        registro.acudiente_nombre !== 'Sin acudiente' ? registro.acudiente_nombre : `Registrado con éxito`;
-    }
-  }
-
-  const resParticipantes = document.getElementById('res-participantes');
-  if (resParticipantes) resParticipantes.textContent = nombresParticipantes;
-
-  const resTotal = document.getElementById('res-total');
-  if (resTotal) {
-    resTotal.textContent = esSinCosto ? '$0 COP (Sin costo)' : `${formatCOP(registro.total_pagar)} COP`;
-  }
+    return {nombre,whatsapp,correo,extra};
+  });
+}
+function mostrarPagoFormulario(state,salida){
+  const root=document.getElementById('pe-pago-inscripcion');const file=document.getElementById('pe-comprobante-inscripcion');
+  if(!root||!file)return;
+  const paid=!!salida&&!salida.es_gratuita&&Number(salida.precio_familia)>0;
+  root.classList.toggle('hidden',!paid);file.required=paid;
+  if(!paid){file.value='';return;}
+  const key=String(state.config?.llave_breb||'').trim();
+  const nequi=document.getElementById('nequi-payment-box'),breb=document.getElementById('breb-payment-box');
+  const btnN=document.getElementById('elegir-nequi'),btnB=document.getElementById('elegir-breb');
+  const img=document.getElementById('nequi-qr-img'),placeholder=document.getElementById('nequi-qr-placeholder');
+  const visible=document.getElementById('breb-llave-visible');if(visible)visible.textContent=key;
+  if(img){setSafeImage(img,state.config?.qr_nequi_url);placeholder?.classList.toggle('hidden',!!img.getAttribute('src'));img.onerror=()=>{img.classList.add('hidden');placeholder?.classList.remove('hidden');};}
+  btnB?.classList.toggle('hidden',!key);
+  document.getElementById('selector-medios-pago')?.classList.remove('hidden');
+  const select=(method)=>{
+    const useB=method==='breb'&&!!key;nequi?.classList.toggle('hidden',useB);breb?.classList.toggle('hidden',!useB);
+    for(const [button,active] of [[btnN,!useB],[btnB,useB]]){button?.classList.toggle('btn-primary',active);button?.classList.toggle('btn-outline',!active);button?.setAttribute('aria-pressed',String(active));}
+  };
+  const preferB=(key&&btnB?.getAttribute('aria-pressed')==='true')||(key&&!img?.getAttribute('src'));
+  btnN.onclick=()=>select('nequi');btnB.onclick=()=>select('breb');select(preferB?'breb':'nequi');
+  const copy=document.getElementById('btn-copiar-breb');if(copy)copy.onclick=async()=>{try{await navigator.clipboard.writeText(key);copy.textContent='¡Llave copiada!';}catch{window.prompt('Copia la llave Bre-B:',key);}};
+}
+async function leerComprobante(salida){
+  if(salida.es_gratuita||Number(salida.precio_familia)===0)return {mime:null,base64:null};
+  const file=document.getElementById('pe-comprobante-inscripcion')?.files?.[0];
+  if(!file||file.size<8||file.size>2097152||!['image/png','image/jpeg','application/pdf'].includes(file.type))throw new Error('Adjunta un comprobante PNG, JPG o PDF de hasta 2 MB.');
+  const base64=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=()=>reject(new Error('No se pudo leer el comprobante.'));r.readAsDataURL(file);});
+  return {mime:file.type,base64};
 }
 
 function showFormError(msg) {

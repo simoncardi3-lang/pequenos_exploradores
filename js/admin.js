@@ -14,6 +14,11 @@ import {
 } from './utils.js';
 
 let adminInscripciones = [];
+
+function acudientesAdicionales(i){return Array.isArray(i?.acudientes_adicionales)?i.acudientes_adicionales:[];}
+function textoAcudientesAdicionales(i){return acudientesAdicionales(i).map(a=>[a.nombre,a.whatsapp,a.correo,...Object.entries(a.extra||{}).map(([k,v])=>`${k}: ${v}`)].filter(Boolean).join(' · ')).join(' | ');}
+function htmlAcudientesAdicionales(i){return acudientesAdicionales(i).map(a=>`<div class="pe-guardian-card"><strong>${escapeHTML(a.nombre||'')}</strong><div>WA: ${escapeHTML(a.whatsapp||'')}</div>${a.correo?`<small>${escapeHTML(a.correo)}</small>`:''}${Object.keys(a.extra||{}).length?`<details class="pe-ins-details"><summary>Datos adicionales</summary>${Object.entries(a.extra).map(([k,v])=>`<div><small>${escapeHTML(k)}: ${escapeHTML(v)}</small></div>`).join('')}</details>`:''}</div>`).join('');}
+
 let restoringSalida = false;
 let editingArchived = false;
 let historyActions = null;
@@ -374,6 +379,10 @@ function renderAdminSalidasAndLists(state, refreshAllData, notifyBanner) {
               lineaCompleta: [acudienteTexto, ...(salida.campos_acudiente || []).filter(f=>f.visible !== false && f.incluir_al_copiar !== false && Object.hasOwn(insc.campos_extra || {},f.label)).map(f=>`${f.label}: ${insc.campos_extra[f.label]}`)].join(", ")
             });
           }
+          for(const adulto of acudientesAdicionales(insc)){
+            const texto=`${adulto.nombre} (Acudiente)`;
+            filasParticipantes.push({vistaCorta:texto,lineaCompleta:[texto,...(salida.campos_acudiente||[]).filter(f=>f.visible!==false&&f.incluir_al_copiar!==false&&Object.hasOwn(adulto.extra||{},f.label)).map(f=>`${f.label}: ${adulto.extra[f.label]}`)].join(', ')});
+          }
         }
       });
 
@@ -475,6 +484,7 @@ function filteredInscripciones(state) {
       const blob = [
         insc.codigo,
         insc.acudiente_nombre,
+        textoAcudientesAdicionales(insc),
         insc.whatsapp,
         ...(insc.participantes || []).map((p) => p.nombre)
       ]
@@ -528,6 +538,7 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
             ${insc.whatsapp && insc.whatsapp !== 'Sin teléfono' ? `<span>WA: ${escapeHTML(insc.whatsapp)}</span>` : ''}
             ${insc.correo ? `<br/><small>${escapeHTML(insc.correo)}</small>` : ''}
             ${Object.keys(insc.campos_extra || {}).length ? `<details class="pe-ins-details"><summary>Datos adicionales</summary>${Object.entries(insc.campos_extra || {}).map(([k,v])=>`<div><small>${escapeHTML(k)}: ${escapeHTML(v)}</small></div>`).join('')}</details>` : ""}
+            ${htmlAcudientesAdicionales(insc)}
           </td>
           <td>${partHtml || '<span style="color:var(--text-muted);">Sin participantes activos</span>'}</td>
           <td><strong>${formatCOP(insc.total_pagar)}</strong></td>
@@ -978,6 +989,7 @@ function exportInscripcionesCSV(state) {
     'Responsable',
     'WhatsApp',
     'Correo',
+    'Acudientes adicionales',
     'Participantes',
     'Valor_Total_COP'
   ];
@@ -1000,6 +1012,7 @@ function exportInscripcionesCSV(state) {
       i.acudiente_nombre,
       i.whatsapp,
       i.correo,
+      textoAcudientesAdicionales(i),
       parts,
       i.total_pagar
     ];
