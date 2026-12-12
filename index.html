@@ -148,7 +148,7 @@
 
             <form id="form-inscripcion" novalidate>
               <div id="bloque-acudiente" class="form-section">
-                <h2 class="form-section-title">1. Adulto Responsable y Contacto</h2>
+                <h2 class="form-section-title">Acudientes y contacto</h2>
                 <div class="form-grid-2">
                   <div id="campo-acudiente-nombre-wrap" class="form-group">
                     <label for="inp-acudiente-nombre" class="form-label">Nombre completo del adulto responsable *</label>
@@ -163,6 +163,9 @@
                   <label for="inp-correo" class="form-label">Correo electrónico *</label>
                   <input type="email" id="inp-correo" class="form-control" placeholder="familia@ejemplo.com" />
                 </div>
+                <div id="lista-acudientes-adicionales" class="dynamic-list"></div>
+                <button type="button" id="btn-add-acudiente" class="btn btn-outline btn-sm">+ Añadir acudiente</button>
+                <p class="form-hint">Los acudientes adicionales no aumentan el precio ni ocupan cupos de participantes.</p>
               </div>
 
               <div class="form-section">
@@ -187,42 +190,9 @@
                 <strong id="total-valor-display" class="total-amount">$0 COP</strong>
               </div>
 
-              <div id="inscripcion-error" class="alert alert-error hidden" role="alert"></div>
-
-              <button type="submit" id="btn-submit-inscripcion" class="btn btn-primary btn-block btn-lg">
-                CONTINUAR CON LA INSCRIPCIÓN
-              </button>
-            </form>
-          </div>
-        </div>
-
-        <div id="inscripcion-pago-wrapper" class="hidden">
-          <div class="card-panel">
-            <div class="success-banner">
-              
-              <h1 class="panel-title">¡Preinscripción Registrada!</h1>
-              <p id="res-subtitulo"></p><div id="pe-grupo-recibo"></div>
-            </div>
-
-            <div class="receipt-grid">
-              <div class="receipt-row">
-                <span>Actividad</span>
-                <strong id="res-actividad">—</strong>
-              </div>
-              <div class="receipt-row" id="res-acudiente-row-receipt">
-                <span>Adulto responsable</span>
-                <strong id="res-acudiente">—</strong>
-              </div>
-              <div class="receipt-row">
-                <span>Participantes inscritos</span>
-                <strong id="res-participantes">—</strong>
-              </div>
-              <div class="receipt-row receipt-total">
-                <span>Valor total familia</span>
-                <strong id="res-total">$0 COP</strong>
-              </div>
-            </div>
-
+              <section id="pe-pago-inscripcion" class="form-section hidden">
+                <h2 class="form-section-title">Pago y comprobante</h2>
+                <p class="form-hint">Verifica el destinatario, el valor y los cupos disponibles antes de transferir. El cupo no se aparta durante el pago; si se agota antes de enviar, consulta con coordinación y no repitas el pago.</p>
             <div id="selector-medios-pago" class="nequi-box hidden">
               <h2>Elige tu medio de pago</h2>
               <div class="pago-opciones">
@@ -239,7 +209,7 @@
 
               <div class="nequi-layout">
                 <div class="qr-frame">
-                  <img id="nequi-qr-img" src="" alt="Código QR de Nequi Pequeños Exploradores" class="hidden" />
+                  <img id="nequi-qr-img" alt="Código QR de Nequi Pequeños Exploradores" class="hidden" />
                   <div id="nequi-qr-placeholder" class="qr-placeholder">
                     <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" stroke-width="1.6"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
                     <p>QR de Nequi pendiente de configuración por el administrador.</p>
@@ -250,7 +220,7 @@
                   <li><strong>Escanea el QR</strong> desde tu aplicación Nequi.</li>
                   <li><strong>Verifica el valor</strong> exacto correspondiente a tu familia.</li>
                   <li><strong>Realiza el pago</strong> y guarda el comprobante o pantallazo.</li>
-                  <li>Adjunta el comprobante en Mis inscripciones.</li>
+                  <li>Adjunta el comprobante en este formulario.</li>
                   
                 </ol>
               </div>
@@ -264,10 +234,51 @@
               <p>Abre tu aplicación bancaria, selecciona Bre-B y usa la siguiente llave:</p>
               <p><strong id="breb-llave-visible" class="breb-llave"></strong></p>
               <button type="button" id="btn-copiar-breb" class="btn btn-outline">Copiar llave</button>
-              <p>Antes de transferir, verifica el destinatario y el valor. Adjunta el comprobante en Mis inscripciones.</p>
+              <p>Antes de transferir, verifica el destinatario y el valor. Adjunta el comprobante en este formulario.</p>
             </div>
 
-            <div class="wa-action-box"><a href="#salidas" class="btn btn-primary btn-block">Mis inscripciones</a><p>Adjunta el comprobante para que coordinación verifique el pago.</p></div>
+                <div class="form-group">
+                  <label class="form-label" for="pe-comprobante-inscripcion">Adjuntar comprobante de pago *</label>
+                  <input class="form-control" type="file" id="pe-comprobante-inscripcion" accept="image/png,image/jpeg,application/pdf" />
+                  <small class="form-hint">PNG, JPG o PDF · máximo 2 MB. El archivo se envía de forma privada al confirmar la inscripción.</small>
+                </div>
+              </section>
+
+              <div id="inscripcion-error" class="alert alert-error hidden" role="alert"></div>
+
+              <button type="submit" id="btn-submit-inscripcion" class="btn btn-primary btn-block btn-lg">
+                CONFIRMAR INSCRIPCIÓN
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div id="inscripcion-pago-wrapper" class="hidden">
+          <div class="card-panel">
+            <div class="success-banner">
+              
+              <h1 class="panel-title">¡Inscripción registrada!</h1>
+              <p id="res-subtitulo"></p><div id="pe-grupo-recibo"></div>
+            </div>
+
+            <div class="receipt-grid">
+              <div class="receipt-row">
+                <span>Actividad</span>
+                <strong id="res-actividad">—</strong>
+              </div>
+              <div class="receipt-row" id="res-acudiente-row-receipt">
+                <span>Acudientes</span>
+                <strong id="res-acudiente">—</strong>
+              </div>
+              <div class="receipt-row">
+                <span>Participantes inscritos</span>
+                <strong id="res-participantes">—</strong>
+              </div>
+              <div class="receipt-row receipt-total">
+                <span>Valor total familia</span>
+                <strong id="res-total">$0 COP</strong>
+              </div>
+            </div>
 
             <div class="center-actions">
               <a href="#salidas" class="btn btn-outline">Volver a Próximas Salidas</a>
