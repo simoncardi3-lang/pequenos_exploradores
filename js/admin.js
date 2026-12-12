@@ -23,10 +23,11 @@ let restoringSalida = false;
 let editingArchived = false;
 let historyActions = null;
 async function deleteSalida(salida, refresh, notify) {
- if (adminInscripciones.some(i=>i.salida_id===salida.id)) { notify('No puedes eliminar una salida con inscripciones. Archívala para conservar los datos.', 'error'); return; }
- if (!window.confirm('¿Eliminar definitivamente esta actividad sin inscripciones?')) return;
- const {error}=await supabase.from('salidas').delete().eq('id',salida.id).select('id').single();
- if(error) { notify('No se pudo eliminar. Comprueba que no existan inscripciones.', 'error'); return; }
+ if (!window.confirm('¿Eliminar definitivamente esta salida y todas sus inscripciones y comprobantes? Esta acción no se puede deshacer.')) return;
+ try {
+   const {error}=await supabase.rpc('pe_admin_eliminar_salida',{p_salida:salida.id});
+   if(error) { notify('No se pudo eliminar la actividad. No se han aplicado cambios.', 'error'); return; }
+ } catch (error) { notify('No se pudo confirmar la eliminación. Actualiza la página y comprueba el estado.', 'error'); return; }
  notify('Actividad eliminada.', 'success'); await refresh();
 }
 async function archiveSalida(salida, refresh, notify) {
