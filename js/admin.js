@@ -85,6 +85,13 @@ const STATUS_NAMES = {
 
 export function initAdminModule(state, refreshAllData, notifyBanner) {
   historyActions = [refreshAllData, notifyBanner];
+  let lastActivity=Date.now();let loggingOut=false;
+  for(const evt of ['pointerdown','keydown','touchstart'])document.addEventListener(evt,()=>{if(state.adminUser)lastActivity=Date.now();},{passive:true});
+  setInterval(async()=>{if(!state.adminUser){lastActivity=Date.now();return;}if(Date.now()-lastActivity>=1800000&&!loggingOut){loggingOut=true;state.adminUser=null;toggleAdminAuthUI(false);try{await supabase.auth.signOut({scope:'local'});}finally{location.reload();}}},15000);
+  const metrics=async()=>{const el=document.getElementById('pe-sec-metricas');if(!state.adminUser||!el)return;el.textContent='Consultando…';const {data,error}=await supabase.rpc('pe_sec21_metricas');if(!state.adminUser){el.textContent='';return;}if(error){el.textContent='Métricas no disponibles. Revisa la migración.';return;}const mib=n=>(Number(n)/1048576).toFixed(2);const pct=Number(data.comprobantes_bytes)/104857600*100;el.textContent=`Base de datos: ${mib(data.base_bytes)} MiB\nComprobantes: ${mib(data.comprobantes_bytes)} / 100 MiB (${pct.toFixed(1)}%)\nInscripciones hoy: ${data.inscripciones_hoy} / 300\nIntentos admitidos últimas 24 h: ${data.intentos_registrados}\nPagos por verificar: ${data.pendientes}\nAlerta de comprobantes: ${pct>=95?'Crítica':pct>=85?'Alta':pct>=70?'Preventiva':'Normal'}`;};
+  document.getElementById('pe-sec-refresh')?.addEventListener('click',metrics);
+  document.querySelector('[data-tab="tab-seguridad"]')?.addEventListener('click',metrics);
+
   const formLogin = document.getElementById('form-admin-login');
   formLogin?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -275,6 +282,7 @@ function toggleAdminAuthUI(isAuthenticated, email = '') {
     if (navBadge) navBadge.classList.remove('hidden');
     if (emailUserEl) emailUserEl.textContent = `Sesión activa: ${email}`;
   } else {
+    document.getElementById('pe-sec-metricas')?.replaceChildren();
     adminInscripciones = [];
     document.getElementById('admin-history-list')?.replaceChildren();
     if (loginBox) loginBox.classList.remove('hidden');

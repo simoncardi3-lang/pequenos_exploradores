@@ -392,19 +392,22 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
     const adicionales=validarAcudientesAdicionales(salida);
     const comprobante=await leerComprobante(salida);
     const dispositivo=tokenRegistro();
-    const {data,error}=await supabase.rpc('registrar_inscripcion_familiar_v3',{
+    const captcha=window.turnstile?.getResponse();
+    if(!captcha)throw new Error('Completa la verificación de seguridad.');
+    const {data,error}=await supabase.functions.invoke('pe-inscripcion-segura',{body:{captcha,inscripcion:{
       p_dispositivo:dispositivo,p_salida_id:salida.id,p_acudiente_nombre:acudienteNombre||'Sin acudiente',
       p_whatsapp:whatsappFinal,p_correo:correo||'',p_participantes:participantesValidos,p_campos_extra:adultExtra,
       p_autorizacion_datos:true,p_acudientes_adicionales:adicionales,p_total_esperado:totalEsperado,
       p_mime:comprobante.mime,p_base64:comprobante.base64
-    });
-    if(error)throw error;
+    }}});
+    if(error){let message='No se pudo confirmar la inscripción. Revisa Mis inscripciones antes de repetir el pago.';try{const e=await error.context.json();if(typeof e.error==='string')message=e.error;}catch{}throw new Error(message);}
     if(!data?.id)throw new Error('No se pudo comprobar el resultado. Revisa Mis inscripciones antes de intentar nuevamente.');
     renderPaymentStep(state,salida,data);
     try {await onRegistrationSuccess();}catch {/* La inscripción ya se guardó. */}
   } catch(err) {
     showFormError(err.message||'No se pudo registrar. Revisa Mis inscripciones antes de intentar nuevamente.');
   } finally {
+    window.turnstile?.reset();
     enviando=false;
     if(btnSubmit){btnSubmit.disabled=false;btnSubmit.textContent='CONFIRMAR INSCRIPCIÓN';}
   }
