@@ -3,7 +3,7 @@
 <head>
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://esm.sh https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https://challenges.cloudflare.com https://esm.sh https://rtddhrnwkmvbvbrpyjzu.supabase.co wss://rtddhrnwkmvbvbrpyjzu.supabase.co ws://127.0.0.1:* ws://localhost:*; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:">
   <meta name="referrer" content="no-referrer">
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Pequeños Exploradores — Comunidad Homeschool Bogotá</title>
@@ -248,7 +248,7 @@
 
               <div id="inscripcion-error" class="alert alert-error hidden" role="alert"></div>
 
-              <div class="cf-turnstile" data-sitekey="0x4AAAAAAGseG9xYfdxGi_Wc" data-action="inscripcion"></div>
+              <div id="pe-captcha-inscripcion"></div>
               <button type="submit" id="btn-submit-inscripcion" class="btn btn-primary btn-block btn-lg">
                 CONFIRMAR INSCRIPCIÓN
               </button>
@@ -305,6 +305,7 @@
               <label for="admin-email" class="form-label">Correo electrónico</label><input type="email" id="admin-email" class="form-control" required autocomplete="username" /><label for="admin-password" class="form-label">Contraseña de acceso</label>
               <input type="password" id="admin-password" class="form-control" required autocomplete="current-password" placeholder="••••••••••••" />
             </div>
+            <div id="pe-captcha-admin" aria-label="Verificación de seguridad administrativa"></div>
             <div id="admin-login-error" class="alert alert-error hidden"></div>
             <button type="submit" id="btn-admin-login" class="btn btn-primary btn-block">
               INGRESAR AL PANEL
@@ -400,7 +401,8 @@
             </div>
           </div>
 
-          <div id="tab-seguridad" class="admin-tab-panel hidden"><h2>Seguridad y sistema</h2><button type="button" id="pe-sec-refresh" class="btn btn-outline">Actualizar métricas</button><pre id="pe-sec-metricas" aria-live="polite"></pre><p>Los intentos de acceso a Auth, errores de Edge y cuotas de plataforma se consultan en el Dashboard de Supabase.</p></div>
+          <div id="tab-seguridad" class="admin-tab-panel hidden"><h2>Seguridad y sistema</h2><button type="button" id="pe-sec-refresh" class="btn btn-outline">Actualizar métricas</button><pre id="pe-sec-metricas" aria-live="polite"></pre>
+<pre id="pe-sec30-estado" aria-live="polite"></pre><p>Los intentos de acceso a Auth, errores de Edge y cuotas de plataforma se consultan en el Dashboard de Supabase.</p></div>
           <div id="tab-historial" class="admin-tab-panel hidden">
             <h2>Historial de salidas</h2>
             <p class="form-hint">Salidas de fechas anteriores (hora de Colombia). El listado muestra inscripciones confirmadas, no asistencia comprobada.</p>

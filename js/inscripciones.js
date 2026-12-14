@@ -1,3 +1,4 @@
+import { tokenCaptcha, resetCaptcha } from './captcha.js';
 import { isArchivedSalida } from './utils.js';
 import { tokenRegistro, tokenActual, invitacionRecibo } from './dispositivo.js';
 import { setSafeImage } from './utils.js';
@@ -392,7 +393,7 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
     const adicionales=validarAcudientesAdicionales(salida);
     const comprobante=await leerComprobante(salida);
     const dispositivo=tokenRegistro();
-    const captcha=window.turnstile?.getResponse();
+    const captcha=await tokenCaptcha('inscripcion');
     if(!captcha)throw new Error('Completa la verificación de seguridad.');
     const {data,error}=await supabase.functions.invoke('pe-inscripcion-segura',{body:{captcha,inscripcion:{
       p_dispositivo:dispositivo,p_salida_id:salida.id,p_acudiente_nombre:acudienteNombre||'Sin acudiente',
@@ -407,7 +408,7 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
   } catch(err) {
     showFormError(err.message||'No se pudo registrar. Revisa Mis inscripciones antes de intentar nuevamente.');
   } finally {
-    window.turnstile?.reset();
+    void resetCaptcha('inscripcion');
     enviando=false;
     if(btnSubmit){btnSubmit.disabled=false;btnSubmit.textContent='CONFIRMAR INSCRIPCIÓN';}
   }

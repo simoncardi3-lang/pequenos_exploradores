@@ -1,3 +1,4 @@
+import { prepararCaptcha, tokenCaptcha, resetCaptcha } from './captcha.js';
 import { isArchivedSalida } from './utils.js';
 import { setSafeImage } from './utils.js';
 // ============================================================================
@@ -90,18 +91,24 @@ export function initAdminModule(state, refreshAllData, notifyBanner) {
   for(const evt of ['pointerdown','keydown','touchstart'])document.addEventListener(evt,()=>{if(state.adminUser)lastActivity=Date.now();},{passive:true});
   setInterval(async()=>{if(!state.adminUser){lastActivity=Date.now();return;}if(Date.now()-lastActivity>=1800000&&!loggingOut){loggingOut=true;state.adminUser=null;toggleAdminAuthUI(false);try{await supabase.auth.signOut({scope:'local'});}finally{location.reload();}}},15000);
   const metrics=async()=>{const el=document.getElementById('pe-sec-metricas');if(!state.adminUser||!el)return;el.textContent='Consultando…';const {data,error}=await supabase.rpc('pe_sec21_metricas');if(!state.adminUser){el.textContent='';return;}if(error){el.textContent='Métricas no disponibles. Revisa la migración.';return;}const mib=n=>(Number(n)/1048576).toFixed(2);const pct=Number(data.comprobantes_bytes)/104857600*100;el.textContent=`Base de datos: ${mib(data.base_bytes)} MiB\nComprobantes: ${mib(data.comprobantes_bytes)} / 100 MiB (${pct.toFixed(1)}%)\nInscripciones hoy: ${data.inscripciones_hoy} / 300\nIntentos admitidos últimas 24 h: ${data.intentos_registrados}\nPagos por verificar: ${data.pendientes}\nAlerta de comprobantes: ${pct>=95?'Crítica':pct>=85?'Alta':pct>=70?'Preventiva':'Normal'}`;};
+  const estado30=async()=>{const el=document.getElementById('pe-sec30-estado');if(!el||!state.adminUser)return;el.textContent='Consultando controles…';const {data,error}=await supabase.rpc('pe_sec30_estado');if(!state.adminUser){el.textContent='';return;}if(error||!data){el.textContent='Estado 3.0 no disponible.';return;}el.textContent=`Acciones administrativas (24 h): ${data.acciones_admin_24h}\nEliminaciones de registros (24 h): ${data.eliminaciones_24h}\nRegistro directo bloqueado: ${data.registro_directo_bloqueado?'Sí':'REVISAR'}\nTrigger de cuota: ${data.cuota_activa?'Activo':'REVISAR'}\nTablas con RLS: ${data.rls_tablas}/${data.total_tablas}`;};
+  document.getElementById('pe-sec-refresh')?.addEventListener('click',estado30);
+  document.querySelector('[data-tab="tab-seguridad"]')?.addEventListener('click',estado30);
   document.getElementById('pe-sec-refresh')?.addEventListener('click',metrics);
   document.querySelector('[data-tab="tab-seguridad"]')?.addEventListener('click',metrics);
 
   const formLogin = document.getElementById('form-admin-login');
+  formLogin?.addEventListener('focusin',()=>{void prepararCaptcha('admin').catch(()=>{});});
   formLogin?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const errBox = document.getElementById('admin-login-error');
     const button = document.getElementById('btn-admin-login');
     errBox.classList.add('hidden'); button.disabled = true;
     try {
-      const {error} = await supabase.auth.signInWithPassword({email: document.getElementById('admin-email').value.trim(), password: document.getElementById('admin-password').value});
-      if (error) throw error;
+      const captchaToken=await tokenCaptcha('admin');
+      if(!captchaToken){errBox.textContent='Completa la verificación de seguridad y vuelve a intentar.';errBox.classList.remove('hidden');return;}
+      let result; try { result = await supabase.auth.signInWithPassword({options:{captchaToken},email: document.getElementById('admin-email').value.trim(), password: document.getElementById('admin-password').value}); } finally { void resetCaptcha('admin'); document.getElementById('admin-password').value=''; }
+      if (result.error) throw result.error;
       await checkAdminSession(state, refreshAllData, notifyBanner);
       if (!state.adminUser) { await supabase.auth.signOut(); throw new Error('No autorizado'); }
       formLogin.reset();
@@ -114,7 +121,7 @@ export function initAdminModule(state, refreshAllData, notifyBanner) {
     location.reload();
   });
   supabase?.auth.onAuthStateChange((event) => {
-    if (event === 'SIGNED_OUT') { state.adminUser = null; toggleAdminAuthUI(false); }
+    if (event === 'SIGNED_OUT') { state.adminUser = null; toggleAdminAuthUI(false); location.reload(); }
   });
 
   document.querySelectorAll('.admin-tab').forEach((tabBtn) => {
@@ -284,6 +291,8 @@ function toggleAdminAuthUI(isAuthenticated, email = '') {
     if (emailUserEl) emailUserEl.textContent = `Sesión activa: ${email}`;
   } else {
     document.getElementById('pe-sec-metricas')?.replaceChildren();
+    document.getElementById('pe-sec30-estado')?.replaceChildren();
+    document.getElementById('admin-inscripciones-tbody')?.replaceChildren();
     adminInscripciones = [];
     document.getElementById('admin-history-list')?.replaceChildren();
     if (loginBox) loginBox.classList.remove('hidden');
