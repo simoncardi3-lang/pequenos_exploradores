@@ -19,19 +19,29 @@ let adminInscripciones = [];
 function acudientesAdicionales(i){return Array.isArray(i?.acudientes_adicionales)?i.acudientes_adicionales:[];}
 function textoAcudientesAdicionales(i){return acudientesAdicionales(i).map(a=>[a.nombre,a.whatsapp,a.correo,...Object.entries(a.extra||{}).map(([k,v])=>`${k}: ${v}`)].filter(Boolean).join(' · ')).join(' | ');}
 function htmlAcudientesAdicionales(i){return acudientesAdicionales(i).map(a=>`<div class="pe-guardian-card"><strong>${escapeHTML(a.nombre||'')}</strong><div>WA: ${escapeHTML(a.whatsapp||'')}</div>${a.correo?`<small>${escapeHTML(a.correo)}</small>`:''}${Object.keys(a.extra||{}).length?`<details class="pe-ins-details"><summary>Datos adicionales</summary>${Object.entries(a.extra).map(([k,v])=>`<div><small>${escapeHTML(k)}: ${escapeHTML(v)}</small></div>`).join('')}</details>`:''}</div>`).join('');}
+function adultosResponsables(insc){
+  const principal={nombre: insc.acudiente_nombre || insc.nombre_acudiente, extra: insc.campos_extra};
+  return [principal, ...acudientesAdicionales(insc)].flatMap(adulto=>{
+    const nombre=String(adulto?.nombre ?? '').trim();
+    if(!nombre || nombre.toLowerCase()==='sin acudiente') return [];
+    return [{nombre, extra: adulto.extra || {}}];
+  });
+}
+function totalPersonasInscripcion(salida, insc){
+  const menores=Array.isArray(insc?.participantes)?insc.participantes.length:0;
+  const adultos=salida?.incluir_acudientes_lista ? adultosResponsables(insc).length : 0;
+  return menores + adultos;
+}
 
-// Lista de asistencia: los acudientes ocupan cupos si la visita lo indica; el precio no cambia.
+// Lista de asistencia: si la salida lo indica, los adultos responsables se cuentan igual que los demás participantes.
 function filasAcudientes(salida, insc) {
   if (!salida.incluir_acudientes_lista) return [];
   const campos = Array.isArray(salida.campos_acudiente) ? salida.campos_acudiente : [];
-  const principal = {nombre: insc.acudiente_nombre || insc.nombre_acudiente, extra: insc.campos_extra};
-  return [principal, ...acudientesAdicionales(insc)].flatMap((adulto, idx) => {
-    const nombre = String(adulto?.nombre ?? '').trim();
-    if (!nombre || nombre.toLowerCase() === 'sin acudiente') return [];
+  return adultosResponsables(insc).map((adulto) => {
     const datos = adulto.extra || {};
     const extras = campos.filter(f => f.visible !== false && f.incluir_al_copiar !== false && Object.hasOwn(datos, f.label) && String(datos[f.label] ?? '').trim()).map(f => `${f.label}: ${datos[f.label]}`);
-    const linea = [`${nombre} (${idx === 0 ? 'Acudiente responsable' : 'Acudiente'})`, ...extras].join(', ');
-    return [{vistaCorta: linea, lineaCompleta: linea}];
+    const linea = [adulto.nombre, ...extras].join(', ');
+    return {vistaCorta: linea, lineaCompleta: linea};
   });
 }
 
@@ -75,7 +85,7 @@ function renderHistory(state) {
         ...(Array.isArray(i.participantes)?i.participantes:[]).map(p=>String(p?.nombre || '').trim()).filter(Boolean),
         ...filasAcudientes(salida,i).map(f=>f.vistaCorta)
       ]);
-      const heading = document.createElement('p'); heading.textContent = `${salida.incluir_acudientes_lista ? 'Participantes y acudientes' : 'Participantes'} con inscripción confirmada (${names.length})`; body.append(heading);
+      const heading = document.createElement('p'); heading.textContent = `Participantes con inscripción confirmada (${names.length})`; body.append(heading);
       const list = document.createElement('ol');
       for (const n of names) { const li=document.createElement('li'); li.textContent=n; list.append(li); }
       if (names.length) body.append(list); else { const empty=document.createElement('p'); empty.textContent='No hay participantes confirmados.'; body.append(empty); }
@@ -390,6 +400,8 @@ function renderAdminSalidasAndLists(state, refreshAllData, notifyBanner) {
       );
 
       const cupoInfo = state.cuposMap.get(salida.id) || { reservados: 0, confirmados: 0 };
+      const conteoLocal = inscDeSalida.reduce((acc, insc) => { const personas = totalPersonasInscripcion(salida, insc); acc.reservados += personas; if (insc.estado === 'confirmada') acc.confirmados += personas; return acc; }, { reservados: 0, confirmados: 0 });
+      const cuposMostrados = salida.incluir_acudientes_lista ? conteoLocal : cupoInfo;
       const incluirEdad = salida.incluir_edad !== false;
 
       const filasParticipantes = [];
@@ -433,7 +445,7 @@ function renderAdminSalidasAndLists(state, refreshAllData, notifyBanner) {
               <p class="form-hint">
                 ${escapeHTML(formatDateES(salida.fecha))} · ${escapeHTML(salida.hora)} · ${escapeHTML(salida.ubicacion)}<br/>
                 Valor: <strong>${salida.es_gratuita ? 'Sin costo ($0)' : formatCOP(salida.precio_familia)}</strong> ·
-                Cupos: <strong>${cupoInfo.confirmados} confirmados</strong> / ${cupoInfo.reservados} reservados (Máx. ${salida.cupo_maximo})<br/>
+                Cupos: <strong>${cuposMostrados.confirmados} confirmados</strong> / ${cuposMostrados.reservados} reservados (Máx. ${salida.cupo_maximo})<br/>
                 Cierre programado: <strong>${salida.fecha_cierre ? new Date(salida.fecha_cierre).toLocaleString() : 'Sin límite'}</strong>
               </p>
             </div>

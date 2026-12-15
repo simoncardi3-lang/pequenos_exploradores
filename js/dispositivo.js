@@ -9,6 +9,16 @@ export async function olvidar(){const t=tokenActual();if(t){const {error}=await 
 function elemento(tag, clase, texto) {
  const el=document.createElement(tag); if(clase)el.className=clase; if(texto!==undefined)el.textContent=texto; return el;
 }
+
+function nombresAcudientes(i){
+ const principal=typeof i?.acudiente_nombre==='string'?i.acudiente_nombre:(typeof i?.nombre_acudiente==='string'?i.nombre_acudiente:'');
+ const adicionales=Array.isArray(i?.acudientes_adicionales)?i.acudientes_adicionales.map(a=>typeof a?.nombre==='string'?a.nombre:''):[];
+ return [principal,...adicionales].map(n=>String(n||'').trim()).filter(n=>n && n.toLowerCase()!=='sin acudiente');
+}
+function nombresParticipantesVisibles(i,salida){
+ const menores=Array.isArray(i?.participantes)?i.participantes.map(p=>typeof p==='string'?p:typeof p?.nombre==='string'?p.nombre:'').filter(Boolean):[];
+ return salida?.incluir_acudientes_lista?[...menores,...nombresAcudientes(i)]:menores;
+}
 export function mostrarMisInscripciones(state,refresh){
  const root=document.getElementById('pe-mis-lista'); if(!root)return; root.replaceChildren();
  for(const i of state.misInscripciones||[]){
@@ -25,7 +35,7 @@ export function mostrarMisInscripciones(state,refresh){
  if(detalles.length)card.append(elemento('p','pe-mi-meta',detalles.join(' · ')));
  const body=elemento('div','pe-mi-body');
  const personas=elemento('div','pe-mi-personas');
- const nombres=Array.isArray(i.participantes)?i.participantes.map(p=>typeof p==='string'?p:typeof p?.nombre==='string'?p.nombre:'').filter(Boolean):[];
+ const nombres=nombresParticipantesVisibles(i,salida);
  personas.append(elemento('h4','pe-mi-label',`Participantes (${nombres.length})`));
  if(nombres.length){const lista=elemento('ul','pe-mi-nombres'); for(const nombre of nombres)lista.append(elemento('li','',nombre));personas.append(lista);}else personas.append(elemento('p','pe-mi-meta','Sin participantes disponibles'));
  const total=elemento('div','pe-mi-total');total.append(elemento('h4','pe-mi-label','Total familiar'),elemento('strong','',Number(i.total_pagar||0)===0?'Sin costo':formatCOP(i.total_pagar)+' COP'));
