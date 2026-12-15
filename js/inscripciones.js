@@ -141,6 +141,11 @@ export function syncInscripcionView(state) {
     `;
   }
 
+  const avisoLista = document.getElementById('pe-acudientes-lista-aviso');
+  if (avisoLista) avisoLista.textContent = salida.incluir_acudientes_lista
+    ? 'El adulto responsable y los acudientes adicionales se incluirán en la lista de asistencia. No aumentan el precio ni ocupan cupos de niños y jóvenes.'
+    : 'Los acudientes adicionales no aumentan el precio ni ocupan cupos de participantes.';
+
   const bloqueAcudiente = document.getElementById('bloque-acudiente');
   const inpAcudiente = document.getElementById('inp-acudiente-nombre');
   const inpWhatsapp = document.getElementById('inp-whatsapp');

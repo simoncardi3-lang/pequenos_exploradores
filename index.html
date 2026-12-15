@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css" />
+  <link rel="stylesheet" href="./css/styles.css?v=3.0.1" />
   <link rel="stylesheet" href="./css/navidad.css" />
 
   <script src="./js/navidad.js" defer></script>
@@ -167,7 +167,7 @@
                 </div>
                 <div id="lista-acudientes-adicionales" class="dynamic-list"></div>
                 <button type="button" id="btn-add-acudiente" class="btn btn-outline btn-sm">+ Añadir acudiente</button>
-                <p class="form-hint">Los acudientes adicionales no aumentan el precio ni ocupan cupos de participantes.</p>
+                <p class="form-hint" id="pe-acudientes-lista-aviso">Los acudientes adicionales no aumentan el precio ni ocupan cupos de participantes.</p>
               </div>
 
               <div class="form-section">
@@ -544,15 +544,12 @@
 </div><div class="form-group">
 <label class="form-label" for="sal-fecha-cierre">Fecha y hora límite de cierre</label>
 <input class="form-control" id="sal-fecha-cierre" type="datetime-local"/>
-</div></div><p class="form-hint">Selecciona la fecha y hora exacta en la que se cerrarán automáticamente las inscripciones.</p></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">3</span><div><h3>Grupo de WhatsApp</h3><p class="form-hint">Configura la invitación que recibirán las familias al inscribirse.</p></div></div><div class="form-group"><label class="form-label" for="sal-grupo-wa">Enlace del grupo de WhatsApp (opcional)</label><input class="form-control" id="sal-grupo-wa" maxlength="200" placeholder="https://chat.whatsapp.com/…" type="url"/></div><p class="form-hint">Disponible al finalizar la inscripción. Aprueba el ingreso después de verificar el pago. Activa la aprobación de nuevos participantes en WhatsApp.</p></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">4</span><div><h3>Información del acudiente</h3><p class="form-hint">Selecciona los datos básicos que solicitarás al adulto responsable.</p></div></div><label class="checkbox-label">
+</div></div><p class="form-hint">Selecciona la fecha y hora exacta en la que se cerrarán automáticamente las inscripciones.</p><div class="pe-attendance-option"><strong>Lista de asistencia</strong><label class="checkbox-label"><input id="sal-incluir-acudientes-lista" type="checkbox"/><span>Incluir acudientes (adultos) junto con niños y jóvenes</span></label><p class="form-hint">Incluye al adulto responsable y a los acudientes adicionales en la lista numerada, al copiarla y en el historial. No cambia el precio familiar ni los cupos de niños y jóvenes.</p></div></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">3</span><div><h3>Grupo de WhatsApp</h3><p class="form-hint">Configura la invitación que recibirán las familias al inscribirse.</p></div></div><div class="form-group"><label class="form-label" for="sal-grupo-wa">Enlace del grupo de WhatsApp (opcional)</label><input class="form-control" id="sal-grupo-wa" maxlength="200" placeholder="https://chat.whatsapp.com/…" type="url"/></div><p class="form-hint">Disponible al finalizar la inscripción. Aprueba el ingreso después de verificar el pago. Activa la aprobación de nuevos participantes en WhatsApp.</p></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">4</span><div><h3>Información del acudiente</h3><p class="form-hint">Selecciona los datos básicos que solicitarás al adulto responsable.</p></div></div><label class="checkbox-label">
 <input checked="" id="sal-requiere-acudiente" type="checkbox"/>
 <span>Requerir información del acudiente (Nombre y WhatsApp)</span>
 </label><label class="checkbox-label">
 <input id="sal-solicitar-correo" type="checkbox"/>
 <span>Solicitar correo electrónico del adulto responsable</span>
-</label><label class="checkbox-label">
-<input id="sal-incluir-acudientes-lista" type="checkbox"/>
-<span>Incluir acudientes en la lista enumerada de asistencia</span>
 </label></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">5</span><div><h3>Campos adicionales del acudiente</h3><p class="form-hint">Se solicitan una vez por inscripción.</p></div></div><div class="custom-field-adder"><input class="form-control" id="adult-field-name" maxlength="200" placeholder="Ej. Cédula, parentesco"/><button class="btn btn-outline btn-sm" id="adult-field-add" type="button">Añadir campo</button></div><div class="custom-fields-editor" id="adult-field-list"></div></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">6</span><div><h3>Campos por participante</h3><p class="form-hint">Añade los datos necesarios por niño o joven. Marca Incluir al copiar para agregarlos a la lista.</p></div></div><div class="preset-chips">
 <button class="chip-btn" data-preset="Edad" type="button">+ Edad</button>
 <button class="chip-btn" data-preset="Tarjeta de Identidad" type="button">+ Tarjeta de Identidad</button>
@@ -582,7 +579,7 @@
     </div>
   </footer>
 
-  <script type="module" src="./js/app.js?v=2.1.1"></script>
+  <script type="module" src="./js/app.js?v=3.0.1"></script>
   
 <!-- SCRIPT DE NAVIDAD -->
 

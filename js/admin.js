@@ -20,6 +20,21 @@ function acudientesAdicionales(i){return Array.isArray(i?.acudientes_adicionales
 function textoAcudientesAdicionales(i){return acudientesAdicionales(i).map(a=>[a.nombre,a.whatsapp,a.correo,...Object.entries(a.extra||{}).map(([k,v])=>`${k}: ${v}`)].filter(Boolean).join(' · ')).join(' | ');}
 function htmlAcudientesAdicionales(i){return acudientesAdicionales(i).map(a=>`<div class="pe-guardian-card"><strong>${escapeHTML(a.nombre||'')}</strong><div>WA: ${escapeHTML(a.whatsapp||'')}</div>${a.correo?`<small>${escapeHTML(a.correo)}</small>`:''}${Object.keys(a.extra||{}).length?`<details class="pe-ins-details"><summary>Datos adicionales</summary>${Object.entries(a.extra).map(([k,v])=>`<div><small>${escapeHTML(k)}: ${escapeHTML(v)}</small></div>`).join('')}</details>`:''}</div>`).join('');}
 
+// Lista de asistencia: los acudientes no modifican los cupos ni el precio.
+function filasAcudientes(salida, insc) {
+  if (!salida.incluir_acudientes_lista) return [];
+  const campos = Array.isArray(salida.campos_acudiente) ? salida.campos_acudiente : [];
+  const principal = {nombre: insc.acudiente_nombre || insc.nombre_acudiente, extra: insc.campos_extra};
+  return [principal, ...acudientesAdicionales(insc)].flatMap((adulto, idx) => {
+    const nombre = String(adulto?.nombre ?? '').trim();
+    if (!nombre || nombre.toLowerCase() === 'sin acudiente') return [];
+    const datos = adulto.extra || {};
+    const extras = campos.filter(f => f.visible !== false && f.incluir_al_copiar !== false && Object.hasOwn(datos, f.label) && String(datos[f.label] ?? '').trim()).map(f => `${f.label}: ${datos[f.label]}`);
+    const linea = [`${nombre} (${idx === 0 ? 'Acudiente responsable' : 'Acudiente'})`, ...extras].join(', ');
+    return [{vistaCorta: linea, lineaCompleta: linea}];
+  });
+}
+
 let restoringSalida = false;
 let editingArchived = false;
 let historyActions = null;
@@ -56,8 +71,11 @@ function renderHistory(state) {
       if (!details.open) { details.querySelector('.history-names')?.remove(); return; }
       if (!state.adminUser || details.querySelector('.history-names')) return;
       const body = document.createElement('div'); body.className = 'history-names';
-      const names = adminInscripciones.filter(i=>i.salida_id===salida.id && i.estado==='confirmada').flatMap(i=>Array.isArray(i.participantes)?i.participantes:[]).map(p=>String(p?.nombre || '').trim()).filter(Boolean);
-      const heading = document.createElement('p'); heading.textContent = `Participantes con inscripción confirmada (${names.length})`; body.append(heading);
+      const names = adminInscripciones.filter(i=>i.salida_id===salida.id && i.estado==='confirmada').flatMap(i=>[
+        ...(Array.isArray(i.participantes)?i.participantes:[]).map(p=>String(p?.nombre || '').trim()).filter(Boolean),
+        ...filasAcudientes(salida,i).map(f=>f.vistaCorta)
+      ]);
+      const heading = document.createElement('p'); heading.textContent = `${salida.incluir_acudientes_lista ? 'Participantes y acudientes' : 'Participantes'} con inscripción confirmada (${names.length})`; body.append(heading);
       const list = document.createElement('ol');
       for (const n of names) { const li=document.createElement('li'); li.textContent=n; list.append(li); }
       if (names.length) body.append(list); else { const empty=document.createElement('p'); empty.textContent='No hay participantes confirmados.'; body.append(empty); }
@@ -148,6 +166,15 @@ export function initAdminModule(state, refreshAllData, notifyBanner) {
 
   const btnCancelModal = document.getElementById('btn-cancel-modal-salida');
   if (btnCancelModal) btnCancelModal.addEventListener('click', closeSalidaModal);
+
+  const incluirAdultos = document.getElementById('sal-incluir-acudientes-lista');
+  const pedirAdultos = document.getElementById('sal-requiere-acudiente');
+  incluirAdultos?.addEventListener('change', () => {
+    if (incluirAdultos.checked && pedirAdultos) pedirAdultos.checked = true;
+  });
+  pedirAdultos?.addEventListener('change', () => {
+    if (!pedirAdultos.checked && incluirAdultos) incluirAdultos.checked = false;
+  });
 
   const salGratuita = document.getElementById('sal-gratuita');
   if (salGratuita) {
@@ -389,19 +416,7 @@ function renderAdminSalidasAndLists(state, refreshAllData, notifyBanner) {
           });
         });
 
-        if (salida.incluir_acudientes_lista) {
-          if (insc.acudiente_nombre && insc.acudiente_nombre !== 'Sin acudiente') {
-            const acudienteTexto = `${insc.acudiente_nombre} (Responsable)`;
-            filasParticipantes.push({
-              vistaCorta: acudienteTexto,
-              lineaCompleta: [acudienteTexto, ...(salida.campos_acudiente || []).filter(f=>f.visible !== false && f.incluir_al_copiar !== false && Object.hasOwn(insc.campos_extra || {},f.label)).map(f=>`${f.label}: ${insc.campos_extra[f.label]}`)].join(", ")
-            });
-          }
-          for(const adulto of acudientesAdicionales(insc)){
-            const texto=`${adulto.nombre} (Acudiente)`;
-            filasParticipantes.push({vistaCorta:texto,lineaCompleta:[texto,...(salida.campos_acudiente||[]).filter(f=>f.visible!==false&&f.incluir_al_copiar!==false&&Object.hasOwn(adulto.extra||{},f.label)).map(f=>`${f.label}: ${adulto.extra[f.label]}`)].join(', ')});
-          }
-        }
+        filasParticipantes.push(...filasAcudientes(salida, insc));
       });
 
       const textoCopiar =
@@ -430,6 +445,7 @@ function renderAdminSalidasAndLists(state, refreshAllData, notifyBanner) {
           </div>
 
           <div class="enumerated-box">
+            <p class="form-hint">${salida.incluir_acudientes_lista ? 'Incluye niños, jóvenes y acudientes. Los acudientes no ocupan cupos de participantes.' : 'Incluye únicamente niños y jóvenes.'}</p>
             <div class="enumerated-head">
               <strong>Lista enumerada de asistencia (${filasParticipantes.length})</strong>
               <button
@@ -680,6 +696,7 @@ function openSalidaModal(salida = null, restore = false) {
 
   const chkAcudLista = document.getElementById('sal-incluir-acudientes-lista');
   if (chkAcudLista) chkAcudLista.checked = Boolean(salida?.incluir_acudientes_lista);
+  if (chkAcudLista?.checked && chkAcudiente) chkAcudiente.checked = true;
 
   adultFields = Array.isArray(salida?.campos_acudiente) ? JSON.parse(JSON.stringify(salida.campos_acudiente)) : [];
   renderAdultFields();
@@ -819,6 +836,7 @@ function renderAdultFields() {
 
 async function saveSalidaFromModal(refreshAllData, notifyBanner) {
   const id = document.getElementById('sal-id')?.value || '';
+  if (document.getElementById('sal-incluir-acudientes-lista')?.checked && !document.getElementById('sal-requiere-acudiente')?.checked) { notifyBanner('Activa los datos del acudiente para incluirlo en la lista.', 'error'); return; }
   const esSinCosto = document.getElementById('sal-gratuita')?.checked || false;
   const fechaCierreVal = document.getElementById('sal-fecha-cierre')?.value;
   const precio = Number(document.getElementById('sal-precio')?.value);
