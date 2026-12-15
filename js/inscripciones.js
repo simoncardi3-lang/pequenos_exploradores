@@ -13,6 +13,18 @@ let participantesDraft = [];
 let acudientesDraft = [];
 let salidaFormularioId = null;
 let enviando = false;
+let estadoCupos = null;
+function actualizarCuposFamilia(salida){
+  const nodo=document.getElementById('pe-cupos-familia');
+  if(!nodo)return;
+  if(!salida||!estadoCupos){nodo.textContent='';return;}
+  const adultos=salida.incluir_acudientes_lista && salida.requiere_acudiente!==false ? 1+acudientesDraft.length : 0;
+  const necesarios=participantesDraft.length+adultos;
+  const disponibles=Math.max(0,Number(salida.cupo_maximo)-(estadoCupos.cuposMap.get(salida.id)?.reservados||0));
+  nodo.textContent=`Cupos de esta familia: ${necesarios} (${participantesDraft.length} niños/jóvenes${adultos?' + '+adultos+' adultos':''}). Disponibles: ${disponibles}.`+(necesarios>disponibles?' No hay cupos suficientes.':'');
+  nodo.style.color=necesarios>disponibles?'#b91c1c':'';
+}
+
 
 export function initInscripcionModule(state, onRegistrationSuccess) {
   const selectSalida = document.getElementById('select-salida-inscripcion');
@@ -35,6 +47,7 @@ export function initInscripcionModule(state, onRegistrationSuccess) {
 
       participantesDraft.push({ nombre: '', edad: '', extra: extraObj });
       renderParticipantesRows(salida);
+      actualizarCuposFamilia(salida);
     });
   }
 
@@ -42,7 +55,7 @@ export function initInscripcionModule(state, onRegistrationSuccess) {
     const salida = state.salidas.find(s=>s.id===state.selectedSalidaId);
     if (!salida || salida.requiere_acudiente===false || acudientesDraft.length>=MAX_ADICIONALES) return;
     acudientesDraft.push(nuevoAcudiente());
-    renderAcudientesAdicionales(salida);
+    renderAcudientesAdicionales(salida); actualizarCuposFamilia(salida);
   });
 
   if (form) {
@@ -83,12 +96,13 @@ export function resetInscripcionFlow(state, preselectedSalidaId = null) {
 }
 
 export function syncInscripcionView(state) {
+  estadoCupos=state;
   const selectSalida = document.getElementById('select-salida-inscripcion');
   if (!selectSalida) return;
 
   const abiertas = state.salidas.filter((s) => {
     const c = state.cuposMap.get(s.id) || { reservados: 0 };
-    return !isArchivedSalida(s) && (!s.fecha_cierre || Date.parse(s.fecha_cierre)>Date.now()) && s.estado === 'abierta' && s.cupo_maximo - c.reservados > 0;
+    return !isArchivedSalida(s) && (!s.fecha_cierre || Date.parse(s.fecha_cierre)>Date.now()) && s.estado === 'abierta' && s.cupo_maximo - c.reservados >= (s.incluir_acudientes_lista && s.requiere_acudiente!==false ? 2 : 1);
   });
 
   const btnSubmit = document.getElementById('btn-submit-inscripcion');
@@ -99,7 +113,7 @@ export function syncInscripcionView(state) {
     if (resumenBox) resumenBox.classList.add('hidden');
     if (btnSubmit) btnSubmit.disabled = true;
     mostrarPagoFormulario(state,null);
-    renderAcudientesAdicionales(null);
+    renderAcudientesAdicionales(null); actualizarCuposFamilia(null);
     return;
   }
 
@@ -143,7 +157,7 @@ export function syncInscripcionView(state) {
 
   const avisoLista = document.getElementById('pe-acudientes-lista-aviso');
   if (avisoLista) avisoLista.textContent = salida.incluir_acudientes_lista
-    ? 'El adulto responsable y los acudientes adicionales se incluirán en la lista de asistencia. No aumentan el precio ni ocupan cupos de niños y jóvenes.'
+    ? 'Cada niño, joven y acudiente ocupa un cupo. El precio sigue siendo por familia.'
     : 'Los acudientes adicionales no aumentan el precio ni ocupan cupos de participantes.';
 
   const bloqueAcudiente = document.getElementById('bloque-acudiente');
@@ -184,7 +198,7 @@ export function syncInscripcionView(state) {
       label.append(input); wrap.append(label); adultBox.append(wrap);
     }
   }
-  renderAcudientesAdicionales(salida);
+  renderAcudientesAdicionales(salida); actualizarCuposFamilia(salida);
   mostrarPagoFormulario(state,salida);
   ensureHabeasDataBox();
 
@@ -197,6 +211,7 @@ export function syncInscripcionView(state) {
   });
 
   renderParticipantesRows(salida);
+      actualizarCuposFamilia(salida);
 
   const esSinCosto = salida.es_gratuita || Number(salida.precio_familia) === 0;
   const valorDisplay = document.getElementById('total-valor-display');
@@ -317,6 +332,7 @@ function renderParticipantesRows(salida) {
     btn.addEventListener('click', () => {
       participantesDraft.splice(Number(btn.dataset.idx), 1);
       renderParticipantesRows(salida);
+      actualizarCuposFamilia(salida);
     });
   });
 }
@@ -396,6 +412,9 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
   if (btnSubmit) {btnSubmit.disabled = true;btnSubmit.textContent = 'REGISTRANDO INSCRIPCIÓN...';}
   try {
     const adicionales=validarAcudientesAdicionales(salida);
+    const necesarios=participantesValidos.length+(salida.incluir_acudientes_lista ? (requiereAcudiente?1:0)+adicionales.length : 0);
+    const disponibles=Math.max(0,Number(salida.cupo_maximo)-(state.cuposMap.get(salida.id)?.reservados||0));
+    if(necesarios>disponibles)throw new Error(`Esta familia necesita ${necesarios} cupos y solo hay ${disponibles} disponibles. Revisa los asistentes antes de pagar.`);
     const comprobante=await leerComprobante(salida);
     const dispositivo=tokenRegistro();
     const captcha=await tokenCaptcha('inscripcion');
@@ -462,7 +481,7 @@ function renderAcudientesAdicionales(salida){
     const card=document.createElement('div');card.className='pe-guardian-card';
     const head=document.createElement('div');head.className='form-section-head';
     const title=document.createElement('strong');title.textContent=`Acudiente ${index+2}`;
-    const remove=document.createElement('button');remove.type='button';remove.className='btn btn-danger-ghost btn-sm';remove.textContent='Quitar';remove.onclick=()=>{acudientesDraft.splice(index,1);renderAcudientesAdicionales(salida);};head.append(title,remove);card.append(head);
+    const remove=document.createElement('button');remove.type='button';remove.className='btn btn-danger-ghost btn-sm';remove.textContent='Quitar';remove.onclick=()=>{acudientesDraft.splice(index,1);renderAcudientesAdicionales(salida); actualizarCuposFamilia(salida);};head.append(title,remove);card.append(head);
     const fields=document.createElement('div');fields.className='form-grid-2';card.append(fields);
     makeField(fields,'Nombre completo','text',a.nombre,200,true,v=>a.nombre=v);
     makeField(fields,'WhatsApp','tel',a.whatsapp,40,true,v=>a.whatsapp=v);

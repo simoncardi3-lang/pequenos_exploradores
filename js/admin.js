@@ -20,7 +20,7 @@ function acudientesAdicionales(i){return Array.isArray(i?.acudientes_adicionales
 function textoAcudientesAdicionales(i){return acudientesAdicionales(i).map(a=>[a.nombre,a.whatsapp,a.correo,...Object.entries(a.extra||{}).map(([k,v])=>`${k}: ${v}`)].filter(Boolean).join(' · ')).join(' | ');}
 function htmlAcudientesAdicionales(i){return acudientesAdicionales(i).map(a=>`<div class="pe-guardian-card"><strong>${escapeHTML(a.nombre||'')}</strong><div>WA: ${escapeHTML(a.whatsapp||'')}</div>${a.correo?`<small>${escapeHTML(a.correo)}</small>`:''}${Object.keys(a.extra||{}).length?`<details class="pe-ins-details"><summary>Datos adicionales</summary>${Object.entries(a.extra).map(([k,v])=>`<div><small>${escapeHTML(k)}: ${escapeHTML(v)}</small></div>`).join('')}</details>`:''}</div>`).join('');}
 
-// Lista de asistencia: los acudientes no modifican los cupos ni el precio.
+// Lista de asistencia: los acudientes ocupan cupos si la visita lo indica; el precio no cambia.
 function filasAcudientes(salida, insc) {
   if (!salida.incluir_acudientes_lista) return [];
   const campos = Array.isArray(salida.campos_acudiente) ? salida.campos_acudiente : [];
@@ -445,7 +445,7 @@ function renderAdminSalidasAndLists(state, refreshAllData, notifyBanner) {
           </div>
 
           <div class="enumerated-box">
-            <p class="form-hint">${salida.incluir_acudientes_lista ? 'Incluye niños, jóvenes y acudientes. Los acudientes no ocupan cupos de participantes.' : 'Incluye únicamente niños y jóvenes.'}</p>
+            <p class="form-hint">${salida.incluir_acudientes_lista ? 'Incluye niños, jóvenes y acudientes. Cada persona ocupa un cupo.' : 'Incluye únicamente niños y jóvenes.'}</p>
             <div class="enumerated-head">
               <strong>Lista enumerada de asistencia (${filasParticipantes.length})</strong>
               <button
