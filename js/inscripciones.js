@@ -1,13 +1,13 @@
-import { tokenCaptcha, resetCaptcha } from './captcha.js';
-import { isArchivedSalida } from './utils.js';
-import { tokenRegistro, tokenActual, invitacionRecibo } from './dispositivo.js';
-import { setSafeImage } from './utils.js';
+import { tokenCaptcha, resetCaptcha } from './captcha.js?v=3.1';
+import { isArchivedSalida } from './utils.js?v=3.1';
+import { tokenRegistro, tokenActual, invitacionRecibo } from './dispositivo.js?v=3.1';
+import { setSafeImage } from './utils.js?v=3.1';
 // ============================================================================
 // MÓDULO DE INSCRIPCIÓN FAMILIAR CON FORMULARIOS DINÁMICOS Y HABEAS DATA
 // ============================================================================
 
-import { supabase } from './supabase.js';
-import { escapeHTML, formatCOP, formatDateES } from './utils.js';
+import { supabase } from './supabase.js?v=3.1';
+import { escapeHTML, formatCOP, formatDateES } from './utils.js?v=3.1';
 
 let participantesDraft = [];
 let acudientesDraft = [];
@@ -425,7 +425,7 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
       p_autorizacion_datos:true,p_acudientes_adicionales:adicionales,p_total_esperado:totalEsperado,
       p_mime:comprobante.mime,p_base64:comprobante.base64
     }}});
-    if(error){let message='No se pudo confirmar la inscripción. Revisa Mis inscripciones antes de repetir el pago.';try{const e=await error.context.json();if(typeof e.error==='string')message=e.error;}catch{}throw new Error(message);}
+    if(error){let message='No se pudo confirmar la inscripción. Revisa Mis inscripciones antes de repetir el pago.';try{const e=await error.context.json();if(typeof e.error==='string' && e.error.length<=350)message=e.error; if(error.context.status===429)message='Demasiados intentos. Intenta más tarde y revisa Mis inscripciones antes de repetir el pago.';}catch{}throw new Error(message);}
     if(!data?.id)throw new Error('No se pudo comprobar el resultado. Revisa Mis inscripciones antes de intentar nuevamente.');
     renderPaymentStep(state,salida,data);
     try {await onRegistrationSuccess();}catch {/* La inscripción ya se guardó. */}
@@ -453,8 +453,8 @@ function renderPaymentStep(state,salida,registro){
   const primary=registro.acudiente_nombre&&registro.acudiente_nombre!=='Sin acudiente'?[registro.acudiente_nombre]:[];
   const adults=[...primary,...(registro.acudientes_adicionales||[]).map(a=>a.nombre)];
   set('res-acudiente',adults.join('; '));
-  document.getElementById('res-acudiente-row-receipt')?.classList.toggle('hidden',!adults.length);
-  set('res-participantes',(registro.participantes||[]).map(p=>p.nombre+(p.edad==null?'':` (${p.edad} años)`)).join('; '));
+  document.getElementById('res-acudiente-row-receipt')?.classList.toggle('hidden',!adults.length || !!salida.incluir_acudientes_lista);
+  set('res-participantes',[...(registro.participantes||[]).map(p=>p.nombre+(p.edad==null?'':` (${p.edad} años)`)),...(salida.incluir_acudientes_lista?adults:[])].join('; '));
   set('res-total',free?'$0 COP (Sin costo)':`${formatCOP(registro.total_pagar)} COP`);
   const file=document.getElementById('pe-comprobante-inscripcion');if(file)file.value='';
   void invitacionRecibo(registro.id);

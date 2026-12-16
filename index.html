@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://esm.sh https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https://challenges.cloudflare.com https://esm.sh https://rtddhrnwkmvbvbrpyjzu.supabase.co wss://rtddhrnwkmvbvbrpyjzu.supabase.co ws://127.0.0.1:* ws://localhost:*; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://esm.sh https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https: data: blob:; connect-src 'self' https://challenges.cloudflare.com https://esm.sh https://rtddhrnwkmvbvbrpyjzu.supabase.co wss://rtddhrnwkmvbvbrpyjzu.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:">
   <meta name="referrer" content="no-referrer">
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   <meta charset="UTF-8" />
@@ -402,7 +402,7 @@
           </div>
 
           <div id="tab-seguridad" class="admin-tab-panel hidden"><h2>Seguridad y sistema</h2><button type="button" id="pe-sec-refresh" class="btn btn-outline">Actualizar métricas</button><pre id="pe-sec-metricas" aria-live="polite"></pre>
-<pre id="pe-sec30-estado" aria-live="polite"></pre><p>Los intentos de acceso a Auth, errores de Edge y cuotas de plataforma se consultan en el Dashboard de Supabase.</p></div>
+<pre id="pe-sec30-estado" aria-live="polite"></pre><h3>Controles Security 3.1</h3><pre id="pe-sec31-estado" aria-live="polite">Pulsa Actualizar métricas.</pre><p>Los intentos de acceso a Auth, errores de Edge y cuotas de plataforma se consultan en el Dashboard de Supabase.</p></div>
           <div id="tab-historial" class="admin-tab-panel hidden">
             <h2>Historial de salidas</h2>
             <p class="form-hint">Salidas de fechas anteriores (hora de Colombia). El listado muestra inscripciones confirmadas, no asistencia comprobada.</p>
@@ -579,7 +579,7 @@
     </div>
   </footer>
 
-  <script type="module" src="./js/app.js?v=3.0.1"></script>
+  <script type="module" src="./js/app.js?v=3.1"></script>
   
 <!-- SCRIPT DE NAVIDAD -->
 

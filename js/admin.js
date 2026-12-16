@@ -1,18 +1,18 @@
-import { prepararCaptcha, tokenCaptcha, resetCaptcha } from './captcha.js';
-import { isArchivedSalida } from './utils.js';
-import { setSafeImage } from './utils.js';
+import { prepararCaptcha, tokenCaptcha, resetCaptcha } from './captcha.js?v=3.1';
+import { isArchivedSalida } from './utils.js?v=3.1';
+import { setSafeImage } from './utils.js?v=3.1';
 // ============================================================================
 // PANEL ADMINISTRATIVO CON GESTIÓN DE LOGOS, TALLERES Y PARTICIPANTES
 // ============================================================================
 
-import { supabase } from './supabase.js';
+import { supabase } from './supabase.js?v=3.1';
 import {
   copyToClipboard,
   downloadCSV,
   escapeHTML,
   formatCOP,
   formatDateES
-} from './utils.js';
+} from './utils.js?v=3.1';
 
 let adminInscripciones = [];
 
@@ -118,6 +118,19 @@ export function initAdminModule(state, refreshAllData, notifyBanner) {
   let lastActivity=Date.now();let loggingOut=false;
   for(const evt of ['pointerdown','keydown','touchstart'])document.addEventListener(evt,()=>{if(state.adminUser)lastActivity=Date.now();},{passive:true});
   setInterval(async()=>{if(!state.adminUser){lastActivity=Date.now();return;}if(Date.now()-lastActivity>=1800000&&!loggingOut){loggingOut=true;state.adminUser=null;toggleAdminAuthUI(false);try{await supabase.auth.signOut({scope:'local'});}finally{location.reload();}}},15000);
+  let checkingPermission=false;
+  async function recheckPermission(){
+    if(!state.adminUser || checkingPermission || loggingOut) return;
+    checkingPermission=true;
+    try { const {data,error}=await supabase.rpc('es_admin_seguro');
+      if(!error && data!==true){loggingOut=true;state.adminUser=null;toggleAdminAuthUI(false);await supabase.auth.signOut({scope:'local'});location.reload();}
+    } catch { /* Los permisos del servidor siguen siendo obligatorios. */ } finally {checkingPermission=false;}
+  }
+  setInterval(recheckPermission,120000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void recheckPermission();});
+  const estado31=async()=>{const el=document.getElementById('pe-sec31-estado');if(!el||!state.adminUser)return;el.textContent='Consultando…';try{const {data,error}=await supabase.rpc('pe_sec31_estado');if(!state.adminUser)return;if(error||!data){el.textContent='Controles 3.1 no disponibles. Revisa la instalación SQL.';return;}el.textContent=[`Eliminación directa: ${data.delete_directo_bloqueado?'Bloqueada':'REVISAR'}`,`Inserción directa de inscripciones: ${data.insert_directo_bloqueado?'Bloqueada':'REVISAR'}`,`Políticas antiguas de QR: ${data.qr_politicas_antiguas_ausentes?'Retiradas':'REVISAR'}`,`Administradores autorizados: ${data.administradores}`].join('\n');}catch{if(state.adminUser)el.textContent='No se pudo consultar el estado.';}};
+  document.getElementById('pe-sec-refresh')?.addEventListener('click',estado31);
+  document.querySelector('[data-tab="tab-seguridad"]')?.addEventListener('click',estado31);
   const metrics=async()=>{const el=document.getElementById('pe-sec-metricas');if(!state.adminUser||!el)return;el.textContent='Consultando…';const {data,error}=await supabase.rpc('pe_sec21_metricas');if(!state.adminUser){el.textContent='';return;}if(error){el.textContent='Métricas no disponibles. Revisa la migración.';return;}const mib=n=>(Number(n)/1048576).toFixed(2);const pct=Number(data.comprobantes_bytes)/104857600*100;el.textContent=`Base de datos: ${mib(data.base_bytes)} MiB\nComprobantes: ${mib(data.comprobantes_bytes)} / 100 MiB (${pct.toFixed(1)}%)\nInscripciones hoy: ${data.inscripciones_hoy} / 300\nIntentos admitidos últimas 24 h: ${data.intentos_registrados}\nPagos por verificar: ${data.pendientes}\nAlerta de comprobantes: ${pct>=95?'Crítica':pct>=85?'Alta':pct>=70?'Preventiva':'Normal'}`;};
   const estado30=async()=>{const el=document.getElementById('pe-sec30-estado');if(!el||!state.adminUser)return;el.textContent='Consultando controles…';const {data,error}=await supabase.rpc('pe_sec30_estado');if(!state.adminUser){el.textContent='';return;}if(error||!data){el.textContent='Estado 3.0 no disponible.';return;}el.textContent=`Acciones administrativas (24 h): ${data.acciones_admin_24h}\nEliminaciones de registros (24 h): ${data.eliminaciones_24h}\nRegistro directo bloqueado: ${data.registro_directo_bloqueado?'Sí':'REVISAR'}\nTrigger de cuota: ${data.cuota_activa?'Activo':'REVISAR'}\nTablas con RLS: ${data.rls_tablas}/${data.total_tablas}`;};
   document.getElementById('pe-sec-refresh')?.addEventListener('click',estado30);
@@ -138,6 +151,7 @@ export function initAdminModule(state, refreshAllData, notifyBanner) {
       let result; try { result = await supabase.auth.signInWithPassword({options:{captchaToken},email: document.getElementById('admin-email').value.trim(), password: document.getElementById('admin-password').value}); } finally { void resetCaptcha('admin'); document.getElementById('admin-password').value=''; }
       if (result.error) throw result.error;
       await checkAdminSession(state, refreshAllData, notifyBanner);
+      if (state.adminUser) lastActivity=Date.now();
       if (!state.adminUser) { await supabase.auth.signOut(); throw new Error('No autorizado'); }
       formLogin.reset();
     } catch { errBox.textContent = 'No fue posible iniciar sesión. Verifica tus credenciales y permisos.'; errBox.classList.remove('hidden'); }
@@ -329,6 +343,10 @@ function toggleAdminAuthUI(isAuthenticated, email = '') {
   } else {
     document.getElementById('pe-sec-metricas')?.replaceChildren();
     document.getElementById('pe-sec30-estado')?.replaceChildren();
+    document.getElementById('pe-sec31-estado')?.replaceChildren();
+    document.getElementById('admin-salidas-list')?.replaceChildren();
+    document.getElementById('pe-duplicados-admin')?.replaceChildren();
+    document.getElementById('admin-user-email')?.replaceChildren();
     document.getElementById('admin-inscripciones-tbody')?.replaceChildren();
     adminInscripciones = [];
     document.getElementById('admin-history-list')?.replaceChildren();
@@ -624,7 +642,7 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
         .eq('id', btn.dataset.id).in('estado',['pendiente_pago','pago_por_verificar']).select('id').single();
 
       if (error) {
-        notifyBanner(`Error al confirmar: ${error.message}`, 'error');
+        notifyBanner('No se pudo confirmar el pago. Actualiza los datos antes de volver a intentar.', 'error');
       } else {
         notifyBanner('Inscripción confirmada y cupo actualizado.', 'success');
         await refreshAllData();

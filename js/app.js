@@ -1,24 +1,24 @@
-import { isArchivedSalida, salidaFinalizada, ocultarInscripcionRealizada } from './utils.js';
-import { refreshArchiveViews } from './admin.js?v=3.0.1';
-import { historial, olvidar, mostrarMisInscripciones } from './dispositivo.js';
+import { isArchivedSalida, salidaFinalizada, ocultarInscripcionRealizada } from './utils.js?v=3.1';
+import { refreshArchiveViews } from './admin.js?v=3.1';
+import { historial, olvidar, mostrarMisInscripciones } from './dispositivo.js?v=3.1';
 // ============================================================================
 // CONTROLADOR PRINCIPAL, ENRUTADOR HASH Y SINCRONIZACIÓN REALTIME
 // ============================================================================
 
-import { isSupabaseConfigured } from './config.js';
-import { fetchPublicData, subscribeRealtime } from './supabase.js';
-import { renderBrandSVG } from './utils.js';
-import { renderPublicSalidas } from './salidas.js';
+import { isSupabaseConfigured } from './config.js?v=3.1';
+import { fetchPublicData, subscribeRealtime } from './supabase.js?v=3.1';
+import { renderBrandSVG } from './utils.js?v=3.1';
+import { renderPublicSalidas } from './salidas.js?v=3.1';
 import {
   initInscripcionModule,
   resetInscripcionFlow,
   syncInscripcionView
-} from './inscripciones.js?v=3.0.1';
+} from './inscripciones.js?v=3.1';
 import {
   checkAdminSession,
   initAdminModule,
   loadAdminData
-} from './admin.js?v=3.0.1';
+} from './admin.js?v=3.1';
 
 const appState = {
   config: {
@@ -68,7 +68,7 @@ async function bootstrap() {
     navigateToCurrentHash();
   } catch (err) {
     console.error("Error al iniciar la aplicación:", err);
-    showGlobalBanner(`Error al iniciar: ${err.message}`, 'error');
+    showGlobalBanner('No se pudo iniciar la página. Recarga e inténtalo de nuevo.', 'error');
   }
 }
 
@@ -125,7 +125,7 @@ async function refreshAllData() {
     }
   } catch (err) {
     console.error("Error sincronizando datos:", err);
-    showGlobalBanner(`Error de conexión con Supabase: ${err.message}`, 'error');
+    showGlobalBanner('No se pudieron actualizar los datos. Revisa tu conexión e inténtalo de nuevo.', 'error');
   }
 }
 
