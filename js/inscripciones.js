@@ -1,14 +1,14 @@
-import { PE32_WORKER_URL } from './config.js?v=3.2';
-import { tokenCaptcha, resetCaptcha } from './captcha.js?v=3.2';
-import { isArchivedSalida } from './utils.js?v=3.2';
-import { tokenRegistro, tokenActual, invitacionRecibo } from './dispositivo.js?v=3.2';
-import { setSafeImage } from './utils.js?v=3.2';
+import { PE32_WORKER_URL } from './config.js?v=3.3.1';
+import { tokenCaptcha, resetCaptcha } from './captcha.js?v=3.3.1';
+import { isArchivedSalida } from './utils.js?v=3.3.1';
+import { tokenRegistro, tokenActual, invitacionRecibo } from './dispositivo.js?v=3.3.1';
+import { setSafeImage } from './utils.js?v=3.3.1';
 // ============================================================================
 // MÓDULO DE INSCRIPCIÓN FAMILIAR CON FORMULARIOS DINÁMICOS Y HABEAS DATA
 // ============================================================================
 
-import { supabase } from './supabase.js?v=3.2';
-import { escapeHTML, formatCOP, formatDateES } from './utils.js?v=3.2';
+import { supabase } from './supabase.js?v=3.3.1';
+import { escapeHTML, formatCOP, formatDateES } from './utils.js?v=3.3.1';
 
 let participantesDraft = [];
 let acudientesDraft = [];
@@ -516,6 +516,11 @@ function mostrarPagoFormulario(state,salida){
   const paid=!!salida&&!salida.es_gratuita&&Number(salida.precio_familia)>0;
   root.classList.toggle('hidden',!paid);file.required=paid;
   if(!paid){file.value='';return;}
+  const numero=String(state.config?.nequi_telefono||'').trim();
+  const numeroBox=document.getElementById('pe-nequi-numero');
+  numeroBox?.classList.toggle('hidden',!/^3\d{9}$/.test(numero));
+  document.getElementById('pe-nequi-visible').textContent=numero;
+  document.getElementById('pe-nequi-copiar').onclick=async()=>{const aviso=document.getElementById('pe-nequi-aviso');try{await navigator.clipboard.writeText(numero);aviso.textContent='Número copiado.';}catch{aviso.textContent='Selecciona y copia el número mostrado.';}};
   const key=String(state.config?.llave_breb||'').trim();
   const nequi=document.getElementById('nequi-payment-box'),breb=document.getElementById('breb-payment-box');
   const btnN=document.getElementById('elegir-nequi'),btnB=document.getElementById('elegir-breb');

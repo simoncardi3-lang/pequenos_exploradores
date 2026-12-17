@@ -1,5 +1,5 @@
-import { salidaFinalizada, ocultarInscripcionRealizada, formatDateES, formatCOP } from './utils.js?v=3.2';
-import { supabase } from './supabase.js?v=3.2';
+import { salidaFinalizada, ocultarInscripcionRealizada, formatDateES, formatCOP } from './utils.js?v=3.3.1';
+import { supabase } from './supabase.js?v=3.3.1';
 const key='pe-funcional-1-1:'+new URL(supabase.supabaseUrl).hostname;
 export function tokenActual(){try{return localStorage.getItem(key)||sessionStorage.getItem(key);}catch{return null;}}
 export function tokenRegistro(){let t=tokenActual();if(t)return t;t=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');if(document.getElementById('pe-recordar')?.checked)localStorage.setItem(key,t);else sessionStorage.setItem(key,t);return t;}

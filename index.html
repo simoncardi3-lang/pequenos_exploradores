@@ -17,6 +17,7 @@
   <script src="./js/navidad.js" defer></script>
 
   <link rel="stylesheet" href="./css/pagos.css" />
+<link rel="stylesheet" href="./css/mejoras.css?v=3.3.1"/>
 </head>
 <body>
   <!-- BARRA DE NAVEGACIÓN PRINCIPAL -->
@@ -209,7 +210,7 @@
                 <h2>Instrucciones para completar tu aporte</h2>
               </div>
 
-              <div class="nequi-layout">
+              <div id="pe-nequi-numero" class="pe-nequi-numero hidden"><strong>¿Pagas desde este celular?</strong><p>Envía el pago al número Nequi <strong id="pe-nequi-visible"></strong></p><button type="button" id="pe-nequi-copiar" class="btn btn-outline">Copiar número</button><small id="pe-nequi-aviso" role="status"></small><p>Verifica el destinatario antes de transferir.</p></div><div class="nequi-layout">
                 <div class="qr-frame">
                   <img id="nequi-qr-img" alt="Código QR de Nequi Pequeños Exploradores" class="hidden" />
                   <div id="nequi-qr-placeholder" class="qr-placeholder">
@@ -341,8 +342,8 @@
               <strong id="kpi-confirmadas" class="kpi-val text-green">0</strong>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">Recaudo verificado vigente</span>
-              <strong id="kpi-recaudo" class="kpi-val text-blue">$0</strong>
+              <span class="kpi-label">Recaudo histórico bruto vigente</span>
+              <strong id="kpi-recaudo" class="kpi-val text-blue">—</strong>
             </div>
           </div>
 
@@ -351,10 +352,10 @@
             <button type="button" class="admin-tab" data-tab="tab-inscripciones">2. Inscripciones y Pagos</button>
             <button type="button" class="admin-tab" data-tab="tab-config">3. Medios de pago y Configuración</button>
             <button type="button" class="admin-tab" data-tab="tab-historial">4. Historial de salidas</button>
-            <button type="button" class="admin-tab" data-tab="tab-seguridad">5. Seguridad y sistema</button>
+            <button type="button" class="admin-tab" data-tab="tab-seguridad">5. Seguridad y sistema</button><button type="button" class="admin-tab" data-tab="tab-estadisticas">6. Estadísticas</button>
           </div>
 
-          <div id="tab-salidas" class="admin-tab-panel active">
+          <div id="tab-estadisticas" class="admin-tab-panel hidden"><h2>Estadísticas de visitas</h2><p>Visitas aproximadas por carga del sitio, hora de Colombia. No son usuarios únicos.</p><button type="button" id="pe-visitas-refresh" class="btn btn-outline">Actualizar</button><div id="pe-visitas-datos" class="kpi-grid" aria-live="polite"></div><h3>Últimos 30 días</h3><div id="pe-visitas-serie"></div><p>Recaudo bruto: pagos verificados registrados, sin descontar reembolsos.</p></div><div id="tab-salidas" class="admin-tab-panel active">
             <div class="tab-toolbar">
               <h2>Actividades publicadas</h2>
               <button type="button" id="btn-nueva-salida" class="btn btn-primary">+ Crear Nueva Salida</button>
@@ -430,7 +431,7 @@
                     <textarea id="cfg-politica" class="form-control" rows="3"></textarea>
                   </div>
                   <div class="form-group">
-                    <label for="cfg-llave-breb" class="form-label">Llave Bre-B para recibir pagos</label>
+                    <label for="cfg-nequi-telefono" class="form-label">Número Nequi para recibir pagos</label><input id="cfg-nequi-telefono" class="form-control" type="tel" inputmode="numeric" pattern="3[0-9]{9}" maxlength="10" placeholder="10 dígitos"/><p class="form-hint">Número público de pago, independiente del WhatsApp.</p><label for="cfg-llave-breb" class="form-label">Llave Bre-B para recibir pagos</label>
                     <input type="text" id="cfg-llave-breb" class="form-control" placeholder="Ingresa tu llave Bre-B" autocomplete="off" />
                     <p class="form-hint">Esta llave será visible para las familias. No introduzcas contraseñas ni claves bancarias.</p>
                   </div>
@@ -579,7 +580,7 @@
     </div>
   </footer>
 
-  <script type="module" src="./js/app.js?v=3.2"></script>
+  <script type="module" src="./js/app.js?v=3.3.1"></script>
   
 <!-- SCRIPT DE NAVIDAD -->
 

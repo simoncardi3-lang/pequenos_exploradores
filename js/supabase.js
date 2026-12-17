@@ -3,7 +3,7 @@
 // ============================================================================
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=3.2';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js?v=3.3.1';
 
 export const supabase =
   SUPABASE_URL && SUPABASE_ANON_KEY && !SUPABASE_URL.includes('TU_SUPABASE')
@@ -48,7 +48,7 @@ async function fetchPublicDataInternal(fresh) {
   const vencimiento = await supabase.rpc('pe_vencer_reservas', {p_salida:null});
   if(vencimiento.error) throw vencimiento.error;
   const [cfgRes, salidasRes, inscRes] = await Promise.all([
-    (!fresh && configCache && Date.now()-configCache.time<15000 ? Promise.resolve({data:configCache.data,error:null}) : supabase.from('configuracion').select('id,nombre_comunidad,whatsapp_admin,correo_contacto,qr_nequi_url,politica_datos,logo_url,llave_breb').eq('id', 1).maybeSingle()),
+    (!fresh && configCache && Date.now()-configCache.time<15000 ? Promise.resolve({data:configCache.data,error:null}) : supabase.from('configuracion').select('id,nombre_comunidad,whatsapp_admin,correo_contacto,qr_nequi_url,politica_datos,logo_url,nequi_telefono,llave_breb').eq('id', 1).maybeSingle()),
     supabase.from('salidas').select('*').order('fecha', { ascending: true }),
     supabase.rpc('obtener_cupos_ocupados')
   ]);

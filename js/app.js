@@ -1,24 +1,24 @@
-import { isArchivedSalida, salidaFinalizada, ocultarInscripcionRealizada } from './utils.js?v=3.2';
-import { refreshArchiveViews } from './admin.js?v=3.2';
-import { historial, olvidar, mostrarMisInscripciones } from './dispositivo.js?v=3.2';
+import { isArchivedSalida, salidaFinalizada, ocultarInscripcionRealizada } from './utils.js?v=3.3.1';
+import { refreshArchiveViews } from './admin.js?v=3.3.1';
+import { historial, olvidar, mostrarMisInscripciones } from './dispositivo.js?v=3.3.1';
 // ============================================================================
 // CONTROLADOR PRINCIPAL, ENRUTADOR HASH Y SINCRONIZACIÓN REALTIME
 // ============================================================================
 
-import { isSupabaseConfigured } from './config.js?v=3.2';
-import { fetchPublicData, subscribeRealtime } from './supabase.js?v=3.2';
-import { renderBrandSVG } from './utils.js?v=3.2';
-import { renderPublicSalidas } from './salidas.js?v=3.2';
+import { isSupabaseConfigured, PE32_WORKER_URL } from './config.js?v=3.3.1';
+import { supabase, fetchPublicData, subscribeRealtime } from './supabase.js?v=3.3.1';
+import { renderBrandSVG } from './utils.js?v=3.3.1';
+import { renderPublicSalidas } from './salidas.js?v=3.3.1';
 import {
   initInscripcionModule,
   resetInscripcionFlow,
   syncInscripcionView
-} from './inscripciones.js?v=3.2';
+} from './inscripciones.js?v=3.3.1';
 import {
   checkAdminSession,
   initAdminModule,
   loadAdminData
-} from './admin.js?v=3.2';
+} from './admin.js?v=3.3.1';
 
 const appState = {
   config: {
@@ -58,6 +58,7 @@ async function bootstrap() {
       return;
     }
 
+    if (PE32_WORKER_URL) void fetch(PE32_WORKER_URL+'/visita',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{});
     await refreshAllData();
     await checkAdminSession(appState, refreshAllData, showGlobalBanner);
 

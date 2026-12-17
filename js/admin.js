@@ -1,18 +1,18 @@
-import { prepararCaptcha, tokenCaptcha, resetCaptcha } from './captcha.js?v=3.2';
-import { isArchivedSalida } from './utils.js?v=3.2';
-import { setSafeImage } from './utils.js?v=3.2';
+import { prepararCaptcha, tokenCaptcha, resetCaptcha } from './captcha.js?v=3.3.1';
+import { isArchivedSalida } from './utils.js?v=3.3.1';
+import { setSafeImage } from './utils.js?v=3.3.1';
 // ============================================================================
 // PANEL ADMINISTRATIVO CON GESTIÓN DE LOGOS, TALLERES Y PARTICIPANTES
 // ============================================================================
 
-import { supabase } from './supabase.js?v=3.2';
+import { supabase } from './supabase.js?v=3.3.1';
 import {
   copyToClipboard,
   downloadCSV,
   escapeHTML,
   formatCOP,
   formatDateES
-} from './utils.js?v=3.2';
+} from './utils.js?v=3.3.1';
 
 let adminInscripciones = [];
 
@@ -115,6 +115,7 @@ const STATUS_NAMES = {
 
 export function initAdminModule(state, refreshAllData, notifyBanner) {
   historyActions = [refreshAllData, notifyBanner];
+  for(const el of [document.getElementById("pe-visitas-refresh"),document.querySelector('[data-tab="tab-estadisticas"]')])el?.addEventListener("click",()=>void cargarEstadisticas(state,true));
   let lastActivity=Date.now();let loggingOut=false;
   for(const evt of ['pointerdown','keydown','touchstart'])document.addEventListener(evt,()=>{if(state.adminUser)lastActivity=Date.now();},{passive:true});
   setInterval(async()=>{if(!state.adminUser){lastActivity=Date.now();return;}if(Date.now()-lastActivity>=1800000&&!loggingOut){loggingOut=true;state.adminUser=null;toggleAdminAuthUI(false);try{await supabase.auth.signOut({scope:'local'});}finally{location.reload();}}},15000);
@@ -353,6 +354,7 @@ function toggleAdminAuthUI(isAuthenticated, email = '') {
     document.getElementById('admin-user-email')?.replaceChildren();
     document.getElementById('admin-inscripciones-tbody')?.replaceChildren();
     adminInscripciones = [];
+    for(const id of ["pe-visitas-datos","pe-visitas-serie","kpi-recaudo"])document.getElementById(id)?.replaceChildren();
     document.getElementById('admin-history-list')?.replaceChildren();
     if (loginBox) loginBox.classList.remove('hidden');
     if (dashBox) dashBox.classList.add('hidden');
@@ -390,7 +392,7 @@ function renderAdminKPIs(state) {
   const porVerificar = adminInscripciones.filter((i) => i.estado === 'pago_por_verificar').length;
   const pendientes = adminInscripciones.filter((i) => i.estado === 'pendiente_pago').length;
   const confirmadas = adminInscripciones.filter((i) => i.estado === 'confirmada' && state.salidas.some(s => s.id === i.salida_id && s.estado !== 'cancelada' && !isArchivedSalida(s)));
-  const recaudo = confirmadas.reduce((acc, item) => acc + Number(item.valor_verificado ?? item.total_pagar ?? 0), 0);
+
 
   const elSalidas = document.getElementById('kpi-salidas');
   const elPorVerificar = document.getElementById('kpi-por-verificar');
@@ -402,7 +404,8 @@ function renderAdminKPIs(state) {
   if (elPorVerificar) elPorVerificar.textContent = String(porVerificar);
   if (elPendientes) elPendientes.textContent = String(pendientes);
   if (elConfirmadas) elConfirmadas.textContent = String(confirmadas.length);
-  if (elRecaudo) elRecaudo.textContent = formatCOP(recaudo);
+  if (elRecaudo) elRecaudo.textContent = "—";
+  void cargarEstadisticas(state,false);
 }
 
 function renderAdminSalidasAndLists(state, refreshAllData, notifyBanner) {
@@ -946,6 +949,7 @@ function populateConfigForm(state) {
 
   setVal('cfg-nombre-comunidad', state.config?.nombre_comunidad || 'Pequeños Exploradores');
   setVal('cfg-whatsapp', state.config?.whatsapp_admin || '');
+  setVal('cfg-nequi-telefono', state.config?.nequi_telefono || '');
   setVal('cfg-llave-breb', state.config?.llave_breb || '');
   setVal('cfg-correo', state.config?.correo_contacto || '');
   setVal('cfg-politica', state.config?.politica_datos || '');
@@ -980,7 +984,10 @@ function populateConfigForm(state) {
 }
 
 async function saveCommunityConfig(refreshAllData, notifyBanner) {
+  const numero=document.getElementById('cfg-nequi-telefono')?.value.trim() || '';
+  if(numero && !/^3\d{9}$/.test(numero)){notifyBanner('Número Nequi inválido: usa 10 dígitos.', 'error');return;}
   const payload = {
+    nequi_telefono: numero,
     nombre_comunidad: document.getElementById('cfg-nombre-comunidad')?.value.trim() || 'Pequeños Exploradores',
     whatsapp_admin: document.getElementById('cfg-whatsapp')?.value.trim() || '',
     llave_breb: document.getElementById('cfg-llave-breb')?.value.trim() || '',
@@ -1100,4 +1107,22 @@ export function refreshArchiveViews(state, refreshAllData, notifyBanner) {
  populateSalidaFilter(state);
  renderAdminInscripcionesTable(state, refreshAllData, notifyBanner);
  if (!document.getElementById('tab-historial')?.classList.contains('hidden')) renderHistory(state);
+}
+
+async function cargarEstadisticas(state,mostrar){
+ if(!state.adminUser)return;
+ const usuario=state.adminUser;
+ const root=document.getElementById('pe-visitas-datos');
+ try{
+ const {data,error}=await supabase.rpc('pe_estadisticas_sitio');
+ if(!state.adminUser||state.adminUser!==usuario)return;
+ if(error||!data)throw new Error('no disponible');
+ document.getElementById('kpi-recaudo').textContent=formatCOP(data.recaudo);
+ if(!mostrar)return;
+ root.replaceChildren();
+ for(const [label,key] of [['Hoy','hoy'],['Este mes','mes'],['Este año','anio'],['Máximo diario','maximo'],['Total histórico','total'],['Últimos 7 días','ultimos7']]){
+ const card=document.createElement('div');card.className='kpi-card';const l=document.createElement('span');l.className='kpi-label';l.textContent=label;const v=document.createElement('strong');v.className='kpi-val';v.textContent=Number(data[key]).toLocaleString('es-CO');card.append(l,v);root.append(card);}
+ const serie=document.getElementById('pe-visitas-serie');serie.replaceChildren();
+ for(const item of data.serie||[]){const row=document.createElement('p');row.textContent=item.dia+' · '+Number(item.visitas).toLocaleString('es-CO')+' visitas';serie.append(row);}
+ }catch{if(state.adminUser===usuario&&mostrar)root.textContent='Estadísticas no disponibles. Revisa la migración SQL.';}
 }
