@@ -1,18 +1,18 @@
-import { prepararCaptcha, tokenCaptcha, resetCaptcha } from './captcha.js?v=3.1';
-import { isArchivedSalida } from './utils.js?v=3.1';
-import { setSafeImage } from './utils.js?v=3.1';
+import { prepararCaptcha, tokenCaptcha, resetCaptcha } from './captcha.js?v=3.2';
+import { isArchivedSalida } from './utils.js?v=3.2';
+import { setSafeImage } from './utils.js?v=3.2';
 // ============================================================================
 // PANEL ADMINISTRATIVO CON GESTIÓN DE LOGOS, TALLERES Y PARTICIPANTES
 // ============================================================================
 
-import { supabase } from './supabase.js?v=3.1';
+import { supabase } from './supabase.js?v=3.2';
 import {
   copyToClipboard,
   downloadCSV,
   escapeHTML,
   formatCOP,
   formatDateES
-} from './utils.js?v=3.1';
+} from './utils.js?v=3.2';
 
 let adminInscripciones = [];
 
@@ -131,6 +131,9 @@ export function initAdminModule(state, refreshAllData, notifyBanner) {
   const estado31=async()=>{const el=document.getElementById('pe-sec31-estado');if(!el||!state.adminUser)return;el.textContent='Consultando…';try{const {data,error}=await supabase.rpc('pe_sec31_estado');if(!state.adminUser)return;if(error||!data){el.textContent='Controles 3.1 no disponibles. Revisa la instalación SQL.';return;}el.textContent=[`Eliminación directa: ${data.delete_directo_bloqueado?'Bloqueada':'REVISAR'}`,`Inserción directa de inscripciones: ${data.insert_directo_bloqueado?'Bloqueada':'REVISAR'}`,`Políticas antiguas de QR: ${data.qr_politicas_antiguas_ausentes?'Retiradas':'REVISAR'}`,`Administradores autorizados: ${data.administradores}`].join('\n');}catch{if(state.adminUser)el.textContent='No se pudo consultar el estado.';}};
   document.getElementById('pe-sec-refresh')?.addEventListener('click',estado31);
   document.querySelector('[data-tab="tab-seguridad"]')?.addEventListener('click',estado31);
+  const estado32=async()=>{const el=document.getElementById('pe-sec32-estado');if(!el||!state.adminUser)return;el.textContent='Consultando…';try{const {data,error}=await supabase.rpc('pe_sec32_estado');if(!state.adminUser)return;if(error||!data){el.textContent='Métricas 3.2 no disponibles.';return;}el.textContent=[`Intentos admitidos (10 min): ${data.admitidos_10min}`,`Pico admitido por minuto: ${data.pico_por_minuto}`,`Aviso: ${data.aviso}`,'Rechazos del Worker: consultar Cloudflare.'].join('\n');}catch{if(state.adminUser)el.textContent='No se pudo consultar el tráfico.';}};
+  document.getElementById('pe-sec-refresh')?.addEventListener('click',estado32);
+  document.querySelector('[data-tab="tab-seguridad"]')?.addEventListener('click',estado32);
   const metrics=async()=>{const el=document.getElementById('pe-sec-metricas');if(!state.adminUser||!el)return;el.textContent='Consultando…';const {data,error}=await supabase.rpc('pe_sec21_metricas');if(!state.adminUser){el.textContent='';return;}if(error){el.textContent='Métricas no disponibles. Revisa la migración.';return;}const mib=n=>(Number(n)/1048576).toFixed(2);const pct=Number(data.comprobantes_bytes)/104857600*100;el.textContent=`Base de datos: ${mib(data.base_bytes)} MiB\nComprobantes: ${mib(data.comprobantes_bytes)} / 100 MiB (${pct.toFixed(1)}%)\nInscripciones hoy: ${data.inscripciones_hoy} / 300\nIntentos admitidos últimas 24 h: ${data.intentos_registrados}\nPagos por verificar: ${data.pendientes}\nAlerta de comprobantes: ${pct>=95?'Crítica':pct>=85?'Alta':pct>=70?'Preventiva':'Normal'}`;};
   const estado30=async()=>{const el=document.getElementById('pe-sec30-estado');if(!el||!state.adminUser)return;el.textContent='Consultando controles…';const {data,error}=await supabase.rpc('pe_sec30_estado');if(!state.adminUser){el.textContent='';return;}if(error||!data){el.textContent='Estado 3.0 no disponible.';return;}el.textContent=`Acciones administrativas (24 h): ${data.acciones_admin_24h}\nEliminaciones de registros (24 h): ${data.eliminaciones_24h}\nRegistro directo bloqueado: ${data.registro_directo_bloqueado?'Sí':'REVISAR'}\nTrigger de cuota: ${data.cuota_activa?'Activo':'REVISAR'}\nTablas con RLS: ${data.rls_tablas}/${data.total_tablas}`;};
   document.getElementById('pe-sec-refresh')?.addEventListener('click',estado30);
@@ -344,6 +347,7 @@ function toggleAdminAuthUI(isAuthenticated, email = '') {
     document.getElementById('pe-sec-metricas')?.replaceChildren();
     document.getElementById('pe-sec30-estado')?.replaceChildren();
     document.getElementById('pe-sec31-estado')?.replaceChildren();
+    document.getElementById('pe-sec32-estado')?.replaceChildren();
     document.getElementById('admin-salidas-list')?.replaceChildren();
     document.getElementById('pe-duplicados-admin')?.replaceChildren();
     document.getElementById('admin-user-email')?.replaceChildren();

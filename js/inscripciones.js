@@ -1,13 +1,14 @@
-import { tokenCaptcha, resetCaptcha } from './captcha.js?v=3.1';
-import { isArchivedSalida } from './utils.js?v=3.1';
-import { tokenRegistro, tokenActual, invitacionRecibo } from './dispositivo.js?v=3.1';
-import { setSafeImage } from './utils.js?v=3.1';
+import { PE32_WORKER_URL } from './config.js?v=3.2';
+import { tokenCaptcha, resetCaptcha } from './captcha.js?v=3.2';
+import { isArchivedSalida } from './utils.js?v=3.2';
+import { tokenRegistro, tokenActual, invitacionRecibo } from './dispositivo.js?v=3.2';
+import { setSafeImage } from './utils.js?v=3.2';
 // ============================================================================
 // MÓDULO DE INSCRIPCIÓN FAMILIAR CON FORMULARIOS DINÁMICOS Y HABEAS DATA
 // ============================================================================
 
-import { supabase } from './supabase.js?v=3.1';
-import { escapeHTML, formatCOP, formatDateES } from './utils.js?v=3.1';
+import { supabase } from './supabase.js?v=3.2';
+import { escapeHTML, formatCOP, formatDateES } from './utils.js?v=3.2';
 
 let participantesDraft = [];
 let acudientesDraft = [];
@@ -45,6 +46,7 @@ export function initInscripcionModule(state, onRegistrationSuccess) {
       const extraObj = Object.create(null);
       camposSalida.forEach(c => { extraObj[c.label] = ''; });
 
+      if (participantesDraft.length >= 15) { showFormError('Máximo 15 participantes por inscripción. Consulta con coordinación.'); return; }
       participantesDraft.push({ nombre: '', edad: '', extra: extraObj });
       renderParticipantesRows(salida);
       actualizarCuposFamilia(salida);
@@ -386,7 +388,7 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
   }));
 
   if (
-    participantesValidos.length === 0 ||
+    participantesValidos.length === 0 || participantesValidos.length > 15 ||
     participantesValidos.some((p) => !p.nombre || p.nombre.length > 200 || (incluirEdad && (!Number.isInteger(p.edad) || p.edad < 0 || p.edad > 18)))
   ) {
     showFormError('Completa los campos obligatorios de todos los participantes.');
@@ -419,13 +421,15 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
     const dispositivo=tokenRegistro();
     const captcha=await tokenCaptcha('inscripcion');
     if(!captcha)throw new Error('Completa la verificación de seguridad.');
-    const {data,error}=await supabase.functions.invoke('pe-inscripcion-segura',{body:{captcha,inscripcion:{
+    if(!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(PE32_WORKER_URL))throw new Error('Servicio de inscripción en mantenimiento. Consulta con coordinación.');
+    const respuesta=await fetch(PE32_WORKER_URL+'/inscripcion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({captcha,inscripcion:{
       p_dispositivo:dispositivo,p_salida_id:salida.id,p_acudiente_nombre:acudienteNombre||'Sin acudiente',
       p_whatsapp:whatsappFinal,p_correo:correo||'',p_participantes:participantesValidos,p_campos_extra:adultExtra,
       p_autorizacion_datos:true,p_acudientes_adicionales:adicionales,p_total_esperado:totalEsperado,
       p_mime:comprobante.mime,p_base64:comprobante.base64
-    }}});
-    if(error){let message='No se pudo confirmar la inscripción. Revisa Mis inscripciones antes de repetir el pago.';try{const e=await error.context.json();if(typeof e.error==='string' && e.error.length<=350)message=e.error; if(error.context.status===429)message='Demasiados intentos. Intenta más tarde y revisa Mis inscripciones antes de repetir el pago.';}catch{}throw new Error(message);}
+    }}),signal:AbortSignal.timeout(50000)});
+    const data=await respuesta.json().catch(()=>null);
+    if(!respuesta.ok){const error={context:{status:respuesta.status,json:async()=>data||{}}};let message='No se pudo confirmar la inscripción. Revisa Mis inscripciones antes de repetir el pago.';try{const e=await error.context.json();if(typeof e.error==='string' && e.error.length<=350)message=e.error; if(error.context.status>=500)message='Servicio temporalmente ocupado. Revisa Mis inscripciones antes de volver a pagar o intentar nuevamente.'; if(error.context.status===429)message='Demasiados intentos. Intenta más tarde y revisa Mis inscripciones antes de repetir el pago.';}catch{}throw new Error(message);}
     if(!data?.id)throw new Error('No se pudo comprobar el resultado. Revisa Mis inscripciones antes de intentar nuevamente.');
     renderPaymentStep(state,salida,data);
     try {await onRegistrationSuccess();}catch {/* La inscripción ya se guardó. */}

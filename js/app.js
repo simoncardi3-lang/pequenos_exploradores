@@ -1,24 +1,24 @@
-import { isArchivedSalida, salidaFinalizada, ocultarInscripcionRealizada } from './utils.js?v=3.1';
-import { refreshArchiveViews } from './admin.js?v=3.1';
-import { historial, olvidar, mostrarMisInscripciones } from './dispositivo.js?v=3.1';
+import { isArchivedSalida, salidaFinalizada, ocultarInscripcionRealizada } from './utils.js?v=3.2';
+import { refreshArchiveViews } from './admin.js?v=3.2';
+import { historial, olvidar, mostrarMisInscripciones } from './dispositivo.js?v=3.2';
 // ============================================================================
 // CONTROLADOR PRINCIPAL, ENRUTADOR HASH Y SINCRONIZACIÓN REALTIME
 // ============================================================================
 
-import { isSupabaseConfigured } from './config.js?v=3.1';
-import { fetchPublicData, subscribeRealtime } from './supabase.js?v=3.1';
-import { renderBrandSVG } from './utils.js?v=3.1';
-import { renderPublicSalidas } from './salidas.js?v=3.1';
+import { isSupabaseConfigured } from './config.js?v=3.2';
+import { fetchPublicData, subscribeRealtime } from './supabase.js?v=3.2';
+import { renderBrandSVG } from './utils.js?v=3.2';
+import { renderPublicSalidas } from './salidas.js?v=3.2';
 import {
   initInscripcionModule,
   resetInscripcionFlow,
   syncInscripcionView
-} from './inscripciones.js?v=3.1';
+} from './inscripciones.js?v=3.2';
 import {
   checkAdminSession,
   initAdminModule,
   loadAdminData
-} from './admin.js?v=3.1';
+} from './admin.js?v=3.2';
 
 const appState = {
   config: {
@@ -61,8 +61,10 @@ async function bootstrap() {
     await refreshAllData();
     await checkAdminSession(appState, refreshAllData, showGlobalBanner);
 
-    subscribeRealtime(async () => {
-      await refreshAllData();
+    let refreshTimer;
+    subscribeRealtime(() => {
+      clearTimeout(refreshTimer);
+      refreshTimer=setTimeout(()=>void refreshAllData(),750);
     });
 
     navigateToCurrentHash();
@@ -88,7 +90,7 @@ function renderBrandSlots() {
 
 async function refreshAllData() {
   try {
-    const data = await fetchPublicData();
+    const data = await fetchPublicData({fresh:!!appState.adminUser});
     appState.config = data.config || appState.config;
     appState.salidas = data.salidas || [];
     appState.cuposMap = data.cuposMap || new Map();

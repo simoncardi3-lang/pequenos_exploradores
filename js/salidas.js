@@ -1,9 +1,9 @@
-import { isArchivedSalida } from './utils.js?v=3.1';
+import { isArchivedSalida } from './utils.js?v=3.2';
 // ============================================================================
 // RENDERIZADO DEL CATÁLOGO PÚBLICO DE SALIDAS
 // ============================================================================
 
-import { escapeHTML, formatCOP, formatDateES } from './utils.js?v=3.1';
+import { escapeHTML, formatCOP, formatDateES } from './utils.js?v=3.2';
 
 const ESTADO_LABELS = {
   abierta: 'Inscripciones abiertas',
