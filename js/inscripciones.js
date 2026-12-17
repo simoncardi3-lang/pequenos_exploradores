@@ -1,14 +1,14 @@
-import { PE32_WORKER_URL } from './config.js?v=3.3.1';
-import { tokenCaptcha, resetCaptcha } from './captcha.js?v=3.3.1';
-import { isArchivedSalida } from './utils.js?v=3.3.1';
-import { tokenRegistro, tokenActual, invitacionRecibo } from './dispositivo.js?v=3.3.1';
-import { setSafeImage } from './utils.js?v=3.3.1';
+import { PE32_WORKER_URL } from './config.js?v=3.3.2';
+import { tokenCaptcha, resetCaptcha } from './captcha.js?v=3.3.2';
+import { isArchivedSalida } from './utils.js?v=3.3.2';
+import { tokenRegistro, tokenActual, invitacionRecibo } from './dispositivo.js?v=3.3.2';
+import { setSafeImage } from './utils.js?v=3.3.2';
 // ============================================================================
 // MÓDULO DE INSCRIPCIÓN FAMILIAR CON FORMULARIOS DINÁMICOS Y HABEAS DATA
 // ============================================================================
 
-import { supabase } from './supabase.js?v=3.3.1';
-import { escapeHTML, formatCOP, formatDateES } from './utils.js?v=3.3.1';
+import { supabase } from './supabase.js?v=3.3.2';
+import { escapeHTML, formatCOP, formatDateES } from './utils.js?v=3.3.2';
 
 let participantesDraft = [];
 let acudientesDraft = [];

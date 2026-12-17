@@ -1,18 +1,18 @@
-import { prepararCaptcha, tokenCaptcha, resetCaptcha } from './captcha.js?v=3.3.1';
-import { isArchivedSalida } from './utils.js?v=3.3.1';
-import { setSafeImage } from './utils.js?v=3.3.1';
+import { prepararCaptcha, tokenCaptcha, resetCaptcha } from './captcha.js?v=3.3.2';
+import { isArchivedSalida } from './utils.js?v=3.3.2';
+import { setSafeImage } from './utils.js?v=3.3.2';
 // ============================================================================
 // PANEL ADMINISTRATIVO CON GESTIÓN DE LOGOS, TALLERES Y PARTICIPANTES
 // ============================================================================
 
-import { supabase } from './supabase.js?v=3.3.1';
+import { supabase } from './supabase.js?v=3.3.2';
 import {
   copyToClipboard,
   downloadCSV,
   escapeHTML,
   formatCOP,
   formatDateES
-} from './utils.js?v=3.3.1';
+} from './utils.js?v=3.3.2';
 
 let adminInscripciones = [];
 
@@ -639,15 +639,20 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
   tbody.querySelectorAll('.btn-ver-comprobante').forEach(btn=>btn.onclick=async()=>{try{const {data,error}=await supabase.rpc('pe_admin_comprobante',{p_id:btn.dataset.id});if(error)throw error;if(!data){alert('No hay comprobante disponible. Puede haberse retirado según la política de conservación.');return;}const bytes=Uint8Array.from(atob(data.base64),c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:data.mime}));const a=document.createElement('a');a.href=url;a.download='comprobante.'+({'image/png':'png','image/jpeg':'jpg','application/pdf':'pdf'}[data.mime]||'bin');a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch{alert('No se pudo obtener el comprobante.');}});
   tbody.querySelectorAll('.btn-confirm-pago').forEach((btn) => {
     btn.addEventListener('click', async () => {
+      const importe = Number(btn.dataset.valor || 0);
+      if (!Number.isSafeInteger(importe) || importe < 0) { notifyBanner('Importe del formulario inválido.', 'error'); return; }
+      if (!window.confirm(`¿Confirmas un único pago de ${formatCOP(importe)} por este formulario completo, sin multiplicarlo por acudientes? Verifica el comprobante antes de continuar.`)) return;
+      btn.disabled = true;
       const { error } = await supabase
         .from('inscripciones')
         .update({
           estado: 'confirmada',
-          valor_verificado: Number(btn.dataset.valor || 0),
+          valor_verificado: importe,
           fecha_verificacion: new Date().toISOString()
         })
         .eq('id', btn.dataset.id).in('estado',['pendiente_pago','pago_por_verificar']).select('id').single();
 
+      btn.disabled = false;
       if (error) {
         notifyBanner('No se pudo confirmar el pago. Actualiza los datos antes de volver a intentar.', 'error');
       } else {

@@ -1,24 +1,24 @@
-import { isArchivedSalida, salidaFinalizada, ocultarInscripcionRealizada } from './utils.js?v=3.3.1';
-import { refreshArchiveViews } from './admin.js?v=3.3.1';
-import { historial, olvidar, mostrarMisInscripciones } from './dispositivo.js?v=3.3.1';
+import { isArchivedSalida, salidaFinalizada, ocultarInscripcionRealizada } from './utils.js?v=3.3.2';
+import { refreshArchiveViews } from './admin.js?v=3.3.2';
+import { historial, olvidar, mostrarMisInscripciones } from './dispositivo.js?v=3.3.2';
 // ============================================================================
 // CONTROLADOR PRINCIPAL, ENRUTADOR HASH Y SINCRONIZACIÓN REALTIME
 // ============================================================================
 
-import { isSupabaseConfigured, PE32_WORKER_URL } from './config.js?v=3.3.1';
-import { supabase, fetchPublicData, subscribeRealtime } from './supabase.js?v=3.3.1';
-import { renderBrandSVG } from './utils.js?v=3.3.1';
-import { renderPublicSalidas } from './salidas.js?v=3.3.1';
+import { isSupabaseConfigured, PE32_WORKER_URL } from './config.js?v=3.3.2';
+import { supabase, fetchPublicData, subscribeRealtime } from './supabase.js?v=3.3.2';
+import { renderBrandSVG } from './utils.js?v=3.3.2';
+import { renderPublicSalidas } from './salidas.js?v=3.3.2';
 import {
   initInscripcionModule,
   resetInscripcionFlow,
   syncInscripcionView
-} from './inscripciones.js?v=3.3.1';
+} from './inscripciones.js?v=3.3.2';
 import {
   checkAdminSession,
   initAdminModule,
   loadAdminData
-} from './admin.js?v=3.3.1';
+} from './admin.js?v=3.3.2';
 
 const appState = {
   config: {
