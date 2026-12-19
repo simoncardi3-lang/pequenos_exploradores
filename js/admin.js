@@ -15,6 +15,8 @@ import {
 } from './utils.js?v=3.3.2';
 
 let adminInscripciones = [];
+let crmSelected = null;
+let crmMobileDetail = false;
 
 function acudientesAdicionales(i){return Array.isArray(i?.acudientes_adicionales)?i.acudientes_adicionales:[];}
 function textoAcudientesAdicionales(i){return acudientesAdicionales(i).map(a=>[a.nombre,a.whatsapp,a.correo,...Object.entries(a.extra||{}).map(([k,v])=>`${k}: ${v}`)].filter(Boolean).join(' · ')).join(' | ');}
@@ -354,6 +356,7 @@ function toggleAdminAuthUI(isAuthenticated, email = '') {
     document.getElementById('admin-user-email')?.replaceChildren();
     document.getElementById('admin-inscripciones-tbody')?.replaceChildren();
     adminInscripciones = [];
+    crmSelected = null; crmMobileDetail = false;
     for(const id of ["pe-visitas-datos","pe-visitas-serie","kpi-recaudo"])document.getElementById(id)?.replaceChildren();
     document.getElementById('admin-history-list')?.replaceChildren();
     if (loginBox) loginBox.classList.remove('hidden');
@@ -379,7 +382,7 @@ export async function loadAdminData(state, refreshAllData, notifyBanner) {
 
   const posibles = new Map();
   for (const i of adminInscripciones) { if(i.estado==='cancelada')continue; for(const p of i.participantes||[]){const k=JSON.stringify([i.salida_id,String(p.nombre||'').trim().toLowerCase().replace(/\s+/g,' ')]); const a=posibles.get(k)||[];a.push(i.codigo);posibles.set(k,a);} }
-  let aviso=document.getElementById('pe-duplicados-admin'); const tabla=document.getElementById('admin-inscripciones-tbody')?.closest('table'); if(!aviso&&tabla){aviso=document.createElement('p');aviso.id='pe-duplicados-admin';tabla.before(aviso);} if(aviso)aviso.textContent='Posibles duplicados (revisar, no implica identidad): '+([...posibles.values()].filter(a=>a.length>1).map(a=>a.join(' / ')).join('; ')||'ninguno');
+  let aviso=document.getElementById('pe-duplicados-admin'); const tabla=document.getElementById('admin-inscripciones-tbody')?.closest('.pe-crm-shell'); if(!aviso&&tabla){aviso=document.createElement('p');aviso.id='pe-duplicados-admin';tabla.before(aviso);} if(aviso)aviso.textContent='Posibles duplicados (revisar, no implica identidad): '+([...posibles.values()].filter(a=>a.length>1).map(a=>a.join(' / ')).join('; ')||'ninguno');
   renderAdminKPIs(state);
   renderAdminSalidasAndLists(state, refreshAllData, notifyBanner);
   populateSalidaFilter(state);
@@ -573,15 +576,16 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
 
   const filtered = filteredInscripciones(state);
 
-  if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted);">No hay inscripciones que coincidan con los filtros.</td></tr>`;
+  if (!filtered.length) {
+    crmSelected = null; crmMobileDetail = false;
+    tbody.innerHTML = '<p class="state-box">No hay inscripciones que coincidan con los filtros.</p>';
     return;
   }
-
-  tbody.innerHTML = filtered
-    .map((insc) => {
-      const salida = state.salidas.find((s) => s.id === insc.salida_id);
-      
+  if (!filtered.some(i => i.id === crmSelected)) { crmSelected = filtered[0].id; crmMobileDetail = false; }
+  const insc = filtered.find(i => i.id === crmSelected);
+  const salida = state.salidas.find(s => s.id === insc.salida_id);
+  const nombre = i => i.acudiente_nombre && i.acudiente_nombre !== 'Sin acudiente' ? i.acudiente_nombre : 'Sin acudiente registrado';
+  const estadoHtml = i => `<span class="status-chip st-${escapeHTML(i.estado)}">${escapeHTML(STATUS_NAMES[i.estado] || i.estado)}</span>`;
       const partHtml = (insc.participantes || [])
         .map((p, pIdx) => {
           const extrasStr = Object.entries(p.extra || {})
@@ -600,24 +604,28 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
         })
         .join('');
 
-      return `
-        <tr>
-          
-          <td class="pe-ins-activity"><strong>${escapeHTML(salida?.nombre || 'Salida eliminada')}</strong><details class="pe-ins-details"><summary>Código</summary><code>${escapeHTML(insc.codigo)}</code></details></td>
-          <td>
+  tbody.innerHTML = `
+    <div class="pe-crm-counts">${['confirmada','pago_por_verificar','pendiente_pago'].map(e=>`<div><small>${escapeHTML(STATUS_NAMES[e] || e)}</small><strong>${filtered.filter(i=>i.estado===e).length}</strong></div>`).join('')}</div>
+    <div class="pe-crm-layout ${crmMobileDetail?'pe-crm-open':''}">
+      <section class="pe-crm-list" aria-label="Inscripciones">
+        <h3>Inscripciones (${filtered.length})</h3>
+        ${filtered.map(i=>`<button type="button" class="pe-crm-item" data-crm-id="${escapeHTML(i.id)}" aria-pressed="${i.id===crmSelected}"><strong>${escapeHTML(nombre(i))}</strong><small>${escapeHTML(state.salidas.find(s=>s.id===i.salida_id)?.nombre || 'Actividad eliminada')}</small><small>${(i.participantes||[]).length} participantes · ${1+acudientesAdicionales(i).length} acudientes</small><span class="pe-crm-meta">${escapeHTML(formatCOP(i.total_pagar))} ${estadoHtml(i)}</span></button>`).join('')}
+      </section>
+      <section class="pe-crm-detail" aria-label="Detalle de inscripción">
+        <button type="button" class="btn btn-outline pe-crm-back">← Volver a inscripciones</button>
+        <small>ACUDIENTE #1</small><h3 tabindex="-1" class="pe-crm-title">${escapeHTML(nombre(insc))}</h3>${estadoHtml(insc)}
+        <div class="pe-crm-summary"><div><small>Actividad</small><strong>${escapeHTML(salida?.nombre || 'Actividad eliminada')}</strong></div><div><small>Importe del formulario</small><strong>${escapeHTML(formatCOP(insc.total_pagar))}</strong><small>Verificado: ${escapeHTML(formatCOP(insc.valor_verificado || 0))}</small></div></div>
+        <details class="pe-ins-details"><summary>Código</summary><code>${escapeHTML(insc.codigo)}</code></details>
+        <h4>Acudientes</h4><div class="pe-crm-guardians">
             ${insc.acudiente_nombre && insc.acudiente_nombre !== 'Sin acudiente' ? `<strong>${escapeHTML(insc.acudiente_nombre)}</strong><br/>` : '<span style="color:var(--text-muted);">Sin responsable</span>'}
             ${insc.whatsapp && insc.whatsapp !== 'Sin teléfono' ? `<span>WA: ${escapeHTML(insc.whatsapp)}</span>` : ''}
             ${insc.correo ? `<br/><small>${escapeHTML(insc.correo)}</small>` : ''}
             ${Object.keys(insc.campos_extra || {}).length ? `<details class="pe-ins-details"><summary>Datos adicionales</summary>${Object.entries(insc.campos_extra || {}).map(([k,v])=>`<div><small>${escapeHTML(k)}: ${escapeHTML(v)}</small></div>`).join('')}</details>` : ""}
             ${htmlAcudientesAdicionales(insc)}
-          </td>
-          <td>${partHtml || '<span style="color:var(--text-muted);">Sin participantes activos</span>'}</td>
-          <td><strong>${formatCOP(insc.total_pagar)}</strong></td>
-          <td>
-            <span class="status-chip st-${escapeHTML(insc.estado)}">${escapeHTML(STATUS_NAMES[insc.estado] || insc.estado)}</span>
-          </td>
-          <td>
-            <div class="table-actions">
+
+</div>
+        <h4>Participantes (${(insc.participantes||[]).length})</h4>${partHtml || '<p>Sin participantes activos</p>'}
+        <h4>Acciones administrativas</h4>            <div class="table-actions">
               ${(insc.estado==='pago_por_verificar' || insc.estado==='confirmada') && Number(insc.total_pagar)>0 ? `<button type="button" class="btn btn-outline btn-sm btn-ver-comprobante" data-id="${escapeHTML(insc.id)}">Comprobante</button>` : ''}
               ${
                 ['pendiente_pago','pago_por_verificar'].includes(insc.estado)
@@ -630,11 +638,18 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
                   : ''
               }
             </div>
-          </td>
-        </tr>
-      `;
-    })
-    .join('');
+
+      </section>
+    </div>`;
+  tbody.querySelectorAll('[data-crm-id]').forEach(btn=>btn.addEventListener('click',()=>{
+    crmSelected=btn.dataset.crmId; crmMobileDetail=true;
+    renderAdminInscripcionesTable(state,refreshAllData,notifyBanner);
+    tbody.querySelector('.pe-crm-title')?.focus();
+  }));
+  tbody.querySelector('.pe-crm-back')?.addEventListener('click',()=>{
+    crmMobileDetail=false; renderAdminInscripcionesTable(state,refreshAllData,notifyBanner);
+    tbody.querySelector('[aria-pressed="true"]')?.focus();
+  });
 
   tbody.querySelectorAll('.btn-ver-comprobante').forEach(btn=>btn.onclick=async()=>{try{const {data,error}=await supabase.rpc('pe_admin_comprobante',{p_id:btn.dataset.id});if(error)throw error;if(!data){alert('No hay comprobante disponible. Puede haberse retirado según la política de conservación.');return;}const bytes=Uint8Array.from(atob(data.base64),c=>c.charCodeAt(0));const url=URL.createObjectURL(new Blob([bytes],{type:data.mime}));const a=document.createElement('a');a.href=url;a.download='comprobante.'+({'image/png':'png','image/jpeg':'jpg','application/pdf':'pdf'}[data.mime]||'bin');a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch{alert('No se pudo obtener el comprobante.');}});
   tbody.querySelectorAll('.btn-confirm-pago').forEach((btn) => {

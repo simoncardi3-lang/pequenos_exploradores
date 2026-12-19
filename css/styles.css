@@ -1478,3 +1478,20 @@ h1, h2, h3, .hero-title, .section-title, .panel-title {
 .pe-attendance-option { margin-top: 16px; padding: 14px; border: 1px solid #d7e3dd; border-radius: 8px; background: #f3f7f4; }
 .pe-attendance-option > strong { display: block; margin-bottom: 10px; }
 .pe-attendance-option .form-hint { margin: 8px 0 0; }
+
+/* Implementación diseño CRM: exclusivamente inscripciones y pagos */
+#tab-inscripciones .pe-crm-counts {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0;}
+#tab-inscripciones .pe-crm-counts>div,.pe-crm-detail,.pe-crm-list {border:1px solid var(--border);border-radius:12px;padding:14px;background:var(--surface);min-width:0;}
+.pe-crm-counts small,.pe-crm-counts strong,.pe-crm-summary small,.pe-crm-summary strong {display:block;}
+.pe-crm-counts strong {font-size:1.5rem;color:var(--navy);}
+.pe-crm-layout {display:grid;grid-template-columns:minmax(0, 1fr) minmax(0, 1.5fr);gap:14px;align-items:start;}
+.pe-crm-list {max-height:75vh;overflow:auto;}
+.pe-crm-item {display:flex;flex-direction:column;gap:5px;text-align:left;width:100%;padding:12px;margin:8px 0;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:inherit;font:inherit;cursor:pointer;overflow-wrap:anywhere;}
+.pe-crm-item[aria-pressed=true] {border-color:var(--navy);box-shadow:inset 3px 0 var(--navy);background:#eef4f7;}
+.pe-crm-meta {display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;}
+.pe-crm-detail {overflow-wrap:anywhere;}
+.pe-crm-detail h3,.pe-crm-detail h4 {margin:12px 0 8px;}
+.pe-crm-summary {display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);}
+.pe-crm-detail .table-actions {display:flex;flex-wrap:wrap;gap:8px;}
+#tab-inscripciones .pe-crm-back {display:none;}
+@media(max-width:760px){.pe-crm-layout {display:block;}.pe-crm-list {max-height:none;}.pe-crm-layout:not(.pe-crm-open) .pe-crm-detail,.pe-crm-open .pe-crm-list {display:none;}#tab-inscripciones .pe-crm-back {display:block;margin-bottom:14px;width:100%;}.pe-crm-summary {grid-template-columns:1fr;}.pe-crm-detail .table-actions .btn {width:100%;}.pe-crm-counts small {font-size:.72rem;overflow-wrap:anywhere;}}
