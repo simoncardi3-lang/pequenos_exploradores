@@ -167,7 +167,7 @@
                   <input type="email" id="inp-correo" class="form-control" placeholder="familia@ejemplo.com" />
                 </div>
                 <div id="lista-acudientes-adicionales" class="dynamic-list"></div>
-                <button type="button" id="btn-add-acudiente" class="btn btn-outline btn-sm">+ Añadir acudiente</button>
+                <button type="button" id="btn-add-acudiente" class="btn btn-outline btn-sm">+ Añadir participantes</button>
                 <p class="form-hint" id="pe-acudientes-lista-aviso">El precio es por familia. Según la visita, los acudientes también pueden ocupar cupos.</p><p id="pe-cupos-familia" class="form-hint" aria-live="polite"></p>
               </div>
 
@@ -536,7 +536,7 @@
 </label><label class="checkbox-label">
 <input id="sal-solicitar-correo" type="checkbox"/>
 <span>Solicitar correo electrónico del adulto responsable</span>
-</label></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">5</span><div><h3>Campos adicionales del acudiente</h3><p class="form-hint">Se solicitan una vez por inscripción.</p></div></div><div class="custom-field-adder"><input class="form-control" id="adult-field-name" maxlength="200" placeholder="Ej. Cédula, parentesco"/><button class="btn btn-outline btn-sm" id="adult-field-add" type="button">Añadir campo</button></div><div class="custom-fields-editor" id="adult-field-list"></div></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">6</span><div><h3>Campos por participante</h3><p class="form-hint">Añade los datos necesarios por niño o joven. Marca Incluir al copiar para agregarlos a la lista.</p></div></div><div class="preset-chips">
+</label></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">5</span><div><h3>Campos adicionales del acudiente</h3><p class="form-hint">Se solicitan al Acudiente #1 y a cada participante adicional. Añade únicamente los datos necesarios; puedes marcar cada campo como obligatorio.</p></div></div><div class="custom-field-adder"><input class="form-control" id="adult-field-name" maxlength="200" placeholder="Ej. Cédula, parentesco"/><button class="btn btn-outline btn-sm" id="adult-field-add" type="button">Añadir campo</button></div><div class="custom-fields-editor" id="adult-field-list"></div></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">6</span><div><h3>Campos por participante</h3><p class="form-hint">Añade los datos necesarios por niño o joven. Marca Incluir al copiar para agregarlos a la lista.</p></div></div><div class="preset-chips">
 <button class="chip-btn" data-preset="Edad" type="button">+ Edad</button>
 <button class="chip-btn" data-preset="Tarjeta de Identidad" type="button">+ Tarjeta de Identidad</button>
 <button class="chip-btn" data-preset="EPS / Seguro Médico" type="button">+ EPS</button>
@@ -565,7 +565,7 @@
     </div>
   </footer>
 
-  <script type="module" src="./js/app.js?v=diseno-crm"></script>
+  <script type="module" src="./js/app.js?v=participantes"></script>
   
 <!-- SCRIPT DE NAVIDAD -->
 

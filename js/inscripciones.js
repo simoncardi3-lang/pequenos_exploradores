@@ -484,12 +484,10 @@ function renderAcudientesAdicionales(salida){
   acudientesDraft.forEach((a,index)=>{
     const card=document.createElement('div');card.className='pe-guardian-card';
     const head=document.createElement('div');head.className='form-section-head';
-    const title=document.createElement('strong');title.textContent=`Acudiente ${index+2}`;
+    const title=document.createElement('strong');title.textContent=`Participante adicional #${index+1}`;
     const remove=document.createElement('button');remove.type='button';remove.className='btn btn-danger-ghost btn-sm';remove.textContent='Quitar';remove.onclick=()=>{acudientesDraft.splice(index,1);renderAcudientesAdicionales(salida); actualizarCuposFamilia(salida);};head.append(title,remove);card.append(head);
     const fields=document.createElement('div');fields.className='form-grid-2';card.append(fields);
     makeField(fields,'Nombre completo','text',a.nombre,200,true,v=>a.nombre=v);
-    makeField(fields,'WhatsApp','tel',a.whatsapp,40,true,v=>a.whatsapp=v);
-    if(salida.solicitar_correo)makeField(fields,'Correo electrónico','email',a.correo,254,true,v=>a.correo=v);
     for(const f of (salida.campos_acudiente||[]).filter(f=>f.visible!==false))makeField(fields,f.label,'text',a.extra[f.label],2000,!!f.required,v=>a.extra[f.label]=v);
     root.append(card);
   });
@@ -497,14 +495,12 @@ function renderAcudientesAdicionales(salida){
 function validarAcudientesAdicionales(salida){
   if(salida.requiere_acudiente===false)return [];
   return acudientesDraft.map((a,index)=>{
-    const nombre=a.nombre.trim(), whatsapp=a.whatsapp.trim(), correo=salida.solicitar_correo?a.correo.trim():'';
-    if(!nombre||nombre.length>200)throw new Error(`Completa el nombre del acudiente ${index+2}.`);
-    if(!/^[+\d ()-]{7,40}$/.test(whatsapp)||whatsapp.replace(/\D/g,'').length<7||whatsapp.replace(/\D/g,'').length>15)throw new Error(`Completa un WhatsApp válido del acudiente ${index+2}.`);
-    if(salida.solicitar_correo&&(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)||correo.length>254))throw new Error(`Completa un correo válido del acudiente ${index+2}.`);
+    const nombre=a.nombre.trim(), whatsapp='', correo='';
+    if(!nombre||nombre.length>200)throw new Error(`Completa el nombre del participante adicional ${index+1}.`);
     const extra=Object.create(null);
     for(const f of (salida.campos_acudiente||[]).filter(f=>f.visible!==false)){
       const val=String(a.extra[f.label]||'').trim();
-      if((f.required&&!val)||val.length>2000)throw new Error(`Revisa el campo ${f.label} del acudiente ${index+2}.`);
+      if((f.required&&!val)||val.length>2000)throw new Error(`Revisa el campo ${f.label} del participante adicional ${index+1}.`);
       extra[f.label]=val;
     }
     return {nombre,whatsapp,correo,extra};

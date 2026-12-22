@@ -20,7 +20,7 @@ let crmMobileDetail = false;
 
 function acudientesAdicionales(i){return Array.isArray(i?.acudientes_adicionales)?i.acudientes_adicionales:[];}
 function textoAcudientesAdicionales(i){return acudientesAdicionales(i).map(a=>[a.nombre,a.whatsapp,a.correo,...Object.entries(a.extra||{}).map(([k,v])=>`${k}: ${v}`)].filter(Boolean).join(' · ')).join(' | ');}
-function htmlAcudientesAdicionales(i){return acudientesAdicionales(i).map(a=>`<div class="pe-guardian-card"><strong>${escapeHTML(a.nombre||'')}</strong><div>WA: ${escapeHTML(a.whatsapp||'')}</div>${a.correo?`<small>${escapeHTML(a.correo)}</small>`:''}${Object.keys(a.extra||{}).length?`<details class="pe-ins-details"><summary>Datos adicionales</summary>${Object.entries(a.extra).map(([k,v])=>`<div><small>${escapeHTML(k)}: ${escapeHTML(v)}</small></div>`).join('')}</details>`:''}</div>`).join('');}
+function htmlAcudientesAdicionales(i){return acudientesAdicionales(i).map(a=>`<div class="pe-guardian-card"><strong>${escapeHTML(a.nombre||'')}</strong>${a.whatsapp?`<div>WA: ${escapeHTML(a.whatsapp)}</div>`:''}${a.correo?`<small>${escapeHTML(a.correo)}</small>`:''}${Object.keys(a.extra||{}).length?`<details class="pe-ins-details"><summary>Datos adicionales</summary>${Object.entries(a.extra).map(([k,v])=>`<div><small>${escapeHTML(k)}: ${escapeHTML(v)}</small></div>`).join('')}</details>`:''}</div>`).join('');}
 function adultosResponsables(insc){
   const principal={nombre: insc.acudiente_nombre || insc.nombre_acudiente, extra: insc.campos_extra};
   return [principal, ...acudientesAdicionales(insc)].flatMap(adulto=>{

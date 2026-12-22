@@ -1,5 +1,5 @@
 import { isArchivedSalida, salidaFinalizada, ocultarInscripcionRealizada } from './utils.js?v=3.3.2';
-import { refreshArchiveViews } from './admin.js?v=diseno-crm';
+import { refreshArchiveViews } from './admin.js?v=participantes';
 import { historial, olvidar, mostrarMisInscripciones } from './dispositivo.js?v=3.3.2';
 // ============================================================================
 // CONTROLADOR PRINCIPAL, ENRUTADOR HASH Y SINCRONIZACIÓN REALTIME
@@ -13,12 +13,12 @@ import {
   initInscripcionModule,
   resetInscripcionFlow,
   syncInscripcionView
-} from './inscripciones.js?v=3.3.2';
+} from './inscripciones.js?v=participantes';
 import {
   checkAdminSession,
   initAdminModule,
   loadAdminData
-} from './admin.js?v=diseno-crm';
+} from './admin.js?v=participantes';
 
 const appState = {
   config: {
