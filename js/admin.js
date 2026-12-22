@@ -243,6 +243,7 @@ export function initAdminModule(state, refreshAllData, notifyBanner) {
     if (!label || adultFields.some(f => f.label.toLowerCase() === label.toLowerCase())) return;
     adultFields.push({label, visible:true, required:false, incluir_al_copiar:false}); input.value=''; renderAdultFields();
   });
+  document.getElementById('btn-salida-prueba')?.addEventListener('click', fillTestSalida);
   const formModalSalida = document.getElementById('form-modal-salida');
   if (formModalSalida) {
     formModalSalida.addEventListener('submit', async (e) => {
@@ -694,6 +695,32 @@ function renderAdminInscripcionesTable(state, refreshAllData, notifyBanner) {
 
 }
 
+function fillTestSalida() {
+  const el = id => document.getElementById(id);
+  if (el('sal-id').value || restoringSalida || editingArchived) return;
+  if (!window.confirm('¿Rellenar los datos de prueba? Se reemplazarán los datos básicos, cupos, precio y cierre. Los campos personalizados se conservarán.')) return;
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat('en-CA', {timeZone:'America/Bogota', year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(now);
+  const part = k => Number(parts.find(p => p.type === k).value);
+  const tomorrow = new Date(Date.UTC(part('year'), part('month')-1, part('day')+1));
+  const date = tomorrow.toISOString().slice(0,10);
+  // datetime-local is interpreted in the browser timezone by the existing save handler.
+  const close = new Date(`${date}T08:00:00-05:00`);
+  const pad = n => String(n).padStart(2,'0');
+  const localClose = `${close.getFullYear()}-${pad(close.getMonth()+1)}-${pad(close.getDate())}T${pad(close.getHours())}:${pad(close.getMinutes())}`;
+  const values = {
+    'sal-nombre':'PRUEBA — NO INSCRIBIRSE',
+    'sal-descripcion':'Actividad de prueba del sistema. No inscribirse ni realizar pagos.',
+    'sal-fecha':date, 'sal-hora':'9:00 a.m. – 12:00 p.m.',
+    'sal-ubicacion':'Ubicación de prueba', 'sal-punto':'Punto de encuentro de prueba',
+    'sal-recomendaciones':'No realizar pagos. Actividad exclusivamente de prueba.',
+    'sal-cupo':'20', 'sal-estado':'cerrada', 'sal-fecha-cierre':localClose
+  };
+  Object.entries(values).forEach(([id,value]) => { el(id).value=value; });
+  el('sal-gratuita').checked=true;
+  el('sal-gratuita').dispatchEvent(new Event('change'));
+}
+
 function openSalidaModal(salida = null, restore = false) {
   restoringSalida = restore;
   editingArchived = !!salida && isArchivedSalida(salida);
@@ -709,6 +736,8 @@ function openSalidaModal(salida = null, restore = false) {
   };
 
   setVal('sal-id', salida?.id || '');
+  const testButton = document.getElementById('btn-salida-prueba');
+  if (testButton) testButton.hidden = !!salida || restore;
   const grupo = document.getElementById('sal-grupo-wa');
   grupo.value = ''; grupo.disabled = !!salida;
   if (salida) supabase.rpc('pe_admin_grupo', {p_salida:salida.id}).then(({data,error})=>{

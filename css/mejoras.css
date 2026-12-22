@@ -1,1 +1,9 @@
 .pe-nequi-numero{padding:16px;border:1px solid #cbd5e1;border-radius:12px;margin:12px 0;overflow-wrap:anywhere}.pe-nequi-numero.hidden{display:none} #pe-visitas-serie p{padding:8px;border-bottom:1px solid #ddd}
+
+/* Autocompletado de salidas de prueba */
+#form-modal-salida .pe-editor-heading .pe-test-fill { margin-left:auto; flex-shrink:0; }
+#form-modal-salida .pe-test-fill[hidden] { display:none !important; }
+@media (max-width:600px) {
+ #form-modal-salida .pe-editor-heading { flex-wrap:wrap; }
+ #form-modal-salida .pe-editor-heading .pe-test-fill { margin-left:0; width:100%; }
+}
