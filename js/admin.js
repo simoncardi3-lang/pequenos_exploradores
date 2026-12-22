@@ -117,6 +117,27 @@ const STATUS_NAMES = {
 
 export function initAdminModule(state, refreshAllData, notifyBanner) {
   historyActions = [refreshAllData, notifyBanner];
+  document.getElementById('pe-recaudo-editar')?.addEventListener('click',async()=>{
+    if(!state.adminUser)return;
+    const usuario=state.adminUser, btn=document.getElementById('pe-recaudo-editar');
+    btn.disabled=true;
+    try{
+      const {data,error}=await supabase.rpc('pe_recaudo_estado');
+      if(error||!data||state.adminUser!==usuario)throw new Error();
+      const raw=prompt('Nuevo recaudo total en pesos, sin puntos ni comas:',String(data.total));
+      if(raw===null)return;
+      if(!/^\d{1,12}$/.test(raw.trim())){alert('Introduce un importe entero válido.');return;}
+      const objetivo=Number(raw.trim());
+      const motivo=prompt('Motivo del ajuste (5 a 500 caracteres):','Corrección de pagos ficticios de prueba');
+      if(motivo===null)return;
+      if(motivo.trim().length<5||motivo.trim().length>500){alert('Motivo inválido.');return;}
+      if(!confirm(`Cambiar recaudo de ${formatCOP(data.total)} a ${formatCOP(objetivo)}? Se conservará el historial original.`)||state.adminUser!==usuario)return;
+      const result=await supabase.rpc('pe_recaudo_ajustar',{p_objetivo:objetivo,p_anterior:data.total,p_motivo:motivo.trim()});
+      if(result.error)throw new Error();
+      if(state.adminUser===usuario)notifyBanner('Ajuste de recaudo guardado.','success');
+    }catch{if(state.adminUser===usuario)alert('No se pudo ajustar el recaudo. Actualiza y verifica la migración.');}
+    finally{if(state.adminUser===usuario)await cargarEstadisticas(state,false);}
+  });
   for(const el of [document.getElementById("pe-visitas-refresh"),document.querySelector('[data-tab="tab-estadisticas"]')])el?.addEventListener("click",()=>void cargarEstadisticas(state,true));
   let lastActivity=Date.now();let loggingOut=false;
   for(const evt of ['pointerdown','keydown','touchstart'])document.addEventListener(evt,()=>{if(state.adminUser)lastActivity=Date.now();},{passive:true});
@@ -358,7 +379,7 @@ function toggleAdminAuthUI(isAuthenticated, email = '') {
     document.getElementById('admin-inscripciones-tbody')?.replaceChildren();
     adminInscripciones = [];
     crmSelected = null; crmMobileDetail = false;
-    for(const id of ["pe-visitas-datos","pe-visitas-serie","kpi-recaudo"])document.getElementById(id)?.replaceChildren();
+    for(const id of ["pe-visitas-datos","pe-visitas-serie","kpi-recaudo","pe-recaudo-desglose"])document.getElementById(id)?.replaceChildren();
     document.getElementById('admin-history-list')?.replaceChildren();
     if (loginBox) loginBox.classList.remove('hidden');
     if (dashBox) dashBox.classList.add('hidden');
@@ -1166,7 +1187,15 @@ async function cargarEstadisticas(state,mostrar){
  const {data,error}=await supabase.rpc('pe_estadisticas_sitio');
  if(!state.adminUser||state.adminUser!==usuario)return;
  if(error||!data)throw new Error('no disponible');
- document.getElementById('kpi-recaudo').textContent=formatCOP(data.recaudo);
+ const ajuste=await supabase.rpc('pe_recaudo_estado');
+ if(state.adminUser!==usuario)return;
+ const boton=document.getElementById('pe-recaudo-editar');
+ const desglose=document.getElementById('pe-recaudo-desglose');
+ if(!ajuste.error&&ajuste.data){
+ document.getElementById('kpi-recaudo').textContent=formatCOP(ajuste.data.total);
+ desglose.textContent=`Bruto: ${formatCOP(ajuste.data.bruto)} · Ajustes: ${formatCOP(ajuste.data.ajuste)}`;
+ boton.disabled=false;
+ }else{document.getElementById('kpi-recaudo').textContent='—';desglose.textContent='Ajuste no disponible';boton.disabled=true;}
  if(!mostrar)return;
  root.replaceChildren();
  for(const [label,key] of [['Hoy','hoy'],['Este mes','mes'],['Este año','anio'],['Máximo diario','maximo'],['Total histórico','total'],['Últimos 7 días','ultimos7']]){
