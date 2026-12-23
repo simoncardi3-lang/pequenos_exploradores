@@ -342,10 +342,8 @@
               <strong id="kpi-confirmadas" class="kpi-val text-green">0</strong>
             </div>
             <div class="kpi-card">
-              <span class="kpi-label">Recaudo histórico ajustado</span>
+              <span class="kpi-label">Recaudo histórico</span>
               <strong id="kpi-recaudo" class="kpi-val text-blue">—</strong>
-              <small id="pe-recaudo-desglose"></small>
-              <button type="button" id="pe-recaudo-editar" class="btn btn-outline" disabled>Editar recaudo</button>
             </div>
           </div>
 
@@ -357,7 +355,7 @@
             <button type="button" class="admin-tab" data-tab="tab-seguridad">5. Seguridad y sistema</button><button type="button" class="admin-tab" data-tab="tab-estadisticas">6. Estadísticas</button>
           </div>
 
-          <div id="tab-estadisticas" class="admin-tab-panel hidden"><h2>Estadísticas de visitas</h2><p>Visitas aproximadas por carga del sitio, hora de Colombia. No son usuarios únicos.</p><button type="button" id="pe-visitas-refresh" class="btn btn-outline">Actualizar</button><div id="pe-visitas-datos" class="kpi-grid" aria-live="polite"></div><h3>Últimos 30 días</h3><div id="pe-visitas-serie"></div><p>Recaudo bruto: pagos verificados registrados, sin descontar reembolsos.</p></div><div id="tab-salidas" class="admin-tab-panel active">
+          <div id="tab-estadisticas" class="admin-tab-panel hidden"><h2>Estadísticas de visitas</h2><p>Visitas aproximadas por carga del sitio, hora de Colombia. No son usuarios únicos.</p><button type="button" id="pe-visitas-refresh" class="btn btn-outline">Actualizar</button><div id="pe-visitas-datos" class="kpi-grid" aria-live="polite"></div><h3>Últimos 30 días</h3><div id="pe-visitas-serie"></div></div><div id="tab-salidas" class="admin-tab-panel active">
             <div class="tab-toolbar">
               <h2>Actividades publicadas</h2>
               <button type="button" id="btn-nueva-salida" class="btn btn-primary">+ Crear Nueva Salida</button>
@@ -427,6 +425,12 @@
               </div>
 
               <div class="config-stack">
+                <div class="card-panel">
+                  <h2>Recaudo histórico</h2>
+                  <label for="pe-recaudo-valor" class="form-label">Importe total (COP)</label>
+                  <input id="pe-recaudo-valor" class="form-control" type="text" inputmode="numeric" maxlength="12" autocomplete="off" disabled />
+                  <button type="button" id="pe-recaudo-editar" class="btn btn-primary" disabled>Guardar recaudo</button>
+                </div>
                 <div class="card-panel">
                   <h2>Código QR de Nequi</h2>
                   <p class="form-hint">Sube la imagen oficial (.JPG o .PNG) del QR de Nequi donde las familias realizarán el pago.</p>
@@ -567,7 +571,7 @@
     </div>
   </footer>
 
-  <script type="module" src="./js/app.js?v=ajuste-recaudo"></script>
+  <script type="module" src="./js/app.js?v=recaudo-simple"></script>
   
 <!-- SCRIPT DE NAVIDAD -->
 
