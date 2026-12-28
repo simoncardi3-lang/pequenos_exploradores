@@ -14,6 +14,9 @@ let participantesDraft = [];
 let acudientesDraft = [];
 let salidaFormularioId = null;
 let enviando = false;
+// Carga independiente para conservar el formulario si falla el recurso visual.
+let iniciarFichas;
+import('./fichas.js?v=fichas-pe-1').then(mod => { iniciarFichas = mod.iniciarFichas; }).catch(() => {});
 let estadoCupos = null;
 function actualizarCuposFamilia(salida){
   const nodo=document.getElementById('pe-cupos-familia');
@@ -411,7 +414,13 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
   const totalEsperado = esSinCosto ? 0 : Number(salida.precio_familia);
   if (!Number.isSafeInteger(totalEsperado) || totalEsperado<0 || totalEsperado>2147483647) {showFormError('Valor de actividad inválido.');return;}
   enviando = true;
-  if (btnSubmit) {btnSubmit.disabled = true;btnSubmit.textContent = 'REGISTRANDO INSCRIPCIÓN...';}
+  let fichas;
+  const textoOriginal = btnSubmit?.textContent;
+  if (btnSubmit) {
+    btnSubmit.disabled = true;
+    btnSubmit.setAttribute('aria-busy', 'true');
+    btnSubmit.textContent = 'Registrando inscripción…';
+  }
   try {
     const adicionales=validarAcudientesAdicionales(salida);
     const necesarios=participantesValidos.length+(salida.incluir_acudientes_lista ? (requiereAcudiente?1:0)+adicionales.length : 0);
@@ -422,6 +431,7 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
     const captcha=await tokenCaptcha('inscripcion');
     if(!captcha)throw new Error('Completa la verificación de seguridad.');
     if(!/^https:\/\/[a-z0-9.-]+\.workers\.dev$/i.test(PE32_WORKER_URL))throw new Error('Servicio de inscripción en mantenimiento. Consulta con coordinación.');
+    try { fichas = iniciarFichas?.(btnSubmit); } catch { /* Mantener el aviso de texto. */ }
     const respuesta=await fetch(PE32_WORKER_URL+'/inscripcion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({captcha,inscripcion:{
       p_dispositivo:dispositivo,p_salida_id:salida.id,p_acudiente_nombre:acudienteNombre||'Sin acudiente',
       p_whatsapp:whatsappFinal,p_correo:correo||'',p_participantes:participantesValidos,p_campos_extra:adultExtra,
@@ -431,14 +441,22 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
     const data=await respuesta.json().catch(()=>null);
     if(!respuesta.ok){const error={context:{status:respuesta.status,json:async()=>data||{}}};let message='No se pudo confirmar la inscripción. Revisa Mis inscripciones antes de repetir el pago.';try{const e=await error.context.json();if(typeof e.error==='string' && e.error.length<=350)message=e.error; if(error.context.status>=500)message='Servicio temporalmente ocupado. Revisa Mis inscripciones antes de volver a pagar o intentar nuevamente.'; if(error.context.status===429)message='Demasiados intentos. Intenta más tarde y revisa Mis inscripciones antes de repetir el pago.';}catch{}throw new Error(message);}
     if(!data?.id)throw new Error('No se pudo comprobar el resultado. Revisa Mis inscripciones antes de intentar nuevamente.');
+    // Solo se completa el 100 % si el servidor ya devolvió el identificador.
+    try { await fichas?.completar(); } catch { /* El recibo tiene prioridad. */ }
     renderPaymentStep(state,salida,data);
     try {await onRegistrationSuccess();}catch {/* La inscripción ya se guardó. */}
   } catch(err) {
+    fichas?.cancelar();
     showFormError(err.message||'No se pudo registrar. Revisa Mis inscripciones antes de intentar nuevamente.');
   } finally {
     void resetCaptcha('inscripcion');
     enviando=false;
-    if(btnSubmit){btnSubmit.disabled=false;btnSubmit.textContent='CONFIRMAR INSCRIPCIÓN';}
+    fichas?.cancelar();
+    if (btnSubmit) {
+      btnSubmit.removeAttribute('aria-busy');
+      btnSubmit.textContent = textoOriginal;
+      btnSubmit.disabled = !document.getElementById('select-salida-inscripcion')?.value;
+    }
   }
 }
 
