@@ -1495,3 +1495,39 @@ h1, h2, h3, .hero-title, .section-title, .panel-title {
 .pe-crm-detail .table-actions {display:flex;flex-wrap:wrap;gap:8px;}
 #tab-inscripciones .pe-crm-back {display:none;}
 @media(max-width:760px){.pe-crm-layout {display:block;}.pe-crm-list {max-height:none;}.pe-crm-layout:not(.pe-crm-open) .pe-crm-detail,.pe-crm-open .pe-crm-list {display:none;}#tab-inscripciones .pe-crm-back {display:block;margin-bottom:14px;width:100%;}.pe-crm-summary {grid-template-columns:1fr;}.pe-crm-detail .table-actions .btn {width:100%;}.pe-crm-counts small {font-size:.72rem;overflow-wrap:anywhere;}}
+
+
+/* Fichas del logo durante el envío. Se conserva el ancho del botón original. */
+#btn-submit-inscripcion.pe-fichas-enviando:disabled {
+  display: block;
+  opacity: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  transition: none;
+  cursor: progress;
+  scroll-margin-block: 12px;
+}
+#btn-submit-inscripcion.pe-fichas-enviando canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+.pe-fichas-estado {
+  display: block;
+  padding-top: 8px;
+  color: var(--navy);
+  font: 700 clamp(.8rem, 3.5vw, .96rem)/1.4 "DM Sans", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#pe-fichas-aviso {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
