@@ -39,7 +39,7 @@ export function renderPublicSalidas(state, onSelectSalida) {
       let timerHtml = '';
       let isCerradoPorTiempo = false;
 
-      if (salida.fecha_cierre) {
+      if (salida.estado === 'abierta' && salida.fecha_cierre) {
         const ahora = new Date().getTime();
         const cierre = new Date(salida.fecha_cierre).getTime();
         const diferencia = cierre - ahora;

@@ -781,7 +781,7 @@ function openSalidaModal(salida = null, restore = false) {
 
   const precioInp = document.getElementById('sal-precio');
   if (precioInp) {
-    precioInp.value = esSinCosto ? 0 : (salida?.precio_familia ?? 25000);
+    precioInp.value = esSinCosto ? 0 : (salida?.precio_familia ?? 5000);
     precioInp.disabled = esSinCosto;
   }
 

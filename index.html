@@ -157,7 +157,10 @@
                     <label for="inp-acudiente-nombre" class="form-label">Nombre completo del adulto responsable *</label>
                     <input type="text" id="inp-acudiente-nombre" class="form-control" placeholder="Ej. Laura Martínez Gómez" />
                   </div>
-                  
+                  <div class="form-group">
+                    <label for="inp-whatsapp" class="form-label">Número telefónico (WhatsApp) *</label>
+                    <input type="tel" id="inp-whatsapp" class="form-control" placeholder="Ej. 310 555 1234" />
+                  </div>
                 </div>
                 <div id="adult-extra-form"></div><div id="campo-correo-wrap" class="form-group hidden">
                   <label for="inp-correo" class="form-label">Correo electrónico *</label>
@@ -517,7 +520,7 @@
 </div>
 <div class="form-group" id="sal-precio-group">
 <label class="form-label" for="sal-precio">Precio por familia (COP) *</label>
-<input class="form-control" id="sal-precio" min="1000" step="1" type="number" value="25000"/>
+<input class="form-control" id="sal-precio" min="1000" step="1" type="number" value="5000"/>
 </div>
 <div class="form-group">
 <label class="form-label" for="sal-cupo">Cupo máximo participantes *</label>
@@ -534,13 +537,13 @@
 </div><div class="form-group">
 <label class="form-label" for="sal-fecha-cierre">Fecha y hora límite de cierre</label>
 <input class="form-control" id="sal-fecha-cierre" type="datetime-local"/>
-</div></div><p class="form-hint">Selecciona la fecha y hora exacta en la que se cerrarán automáticamente las inscripciones.</p><div class="pe-attendance-option"><strong>Lista de asistencia</strong><label class="checkbox-label"><input id="sal-incluir-acudientes-lista" type="checkbox"/><span>Incluir acudientes en la lista y contar sus cupos</span></label><p class="form-hint">Incluye al adulto responsable y a los acudientes adicionales en la lista numerada, al copiarla y en el historial. Cada adulto ocupa un cupo, igual que cada niño o joven. El precio familiar no cambia.</p></div></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">3</span><div><h3>Grupo de WhatsApp</h3><p class="form-hint">Configura la invitación que recibirán las familias al inscribirse.</p></div></div><div class="form-group"><label class="form-label" for="sal-grupo-wa">Enlace del grupo de WhatsApp (opcional)</label><input class="form-control" id="sal-grupo-wa" maxlength="200" placeholder="https://chat.whatsapp.com/…" type="url"/></div><p class="form-hint">Disponible al finalizar la inscripción. Aprueba el ingreso después de verificar el pago. Activa la aprobación de nuevos participantes en WhatsApp.</p></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">4</span><div><h3>Información del acudiente</h3><p class="form-hint">Añade teléfono u otros datos en el paso 5 solo si los necesitas.</p></div></div><label class="checkbox-label">
+</div></div><p class="form-hint">Selecciona la fecha y hora exacta en la que se cerrarán automáticamente las inscripciones.</p><div class="pe-attendance-option"><strong>Lista de asistencia</strong><label class="checkbox-label"><input id="sal-incluir-acudientes-lista" type="checkbox"/><span>Incluir acudientes en la lista y contar sus cupos</span></label><p class="form-hint">Incluye al adulto responsable y a los acudientes adicionales en la lista numerada, al copiarla y en el historial. Cada adulto ocupa un cupo, igual que cada niño o joven. El precio familiar no cambia.</p></div></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">3</span><div><h3>Grupo de WhatsApp</h3><p class="form-hint">Configura la invitación que recibirán las familias al inscribirse.</p></div></div><div class="form-group"><label class="form-label" for="sal-grupo-wa">Enlace del grupo de WhatsApp (opcional)</label><input class="form-control" id="sal-grupo-wa" maxlength="200" placeholder="https://chat.whatsapp.com/…" type="url"/></div><p class="form-hint">Disponible al finalizar la inscripción. Aprueba el ingreso después de verificar el pago. Activa la aprobación de nuevos participantes en WhatsApp.</p></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">4</span><div><h3>Información del acudiente</h3><p class="form-hint">Selecciona los datos básicos que solicitarás al adulto responsable.</p></div></div><label class="checkbox-label">
 <input checked="" id="sal-requiere-acudiente" type="checkbox"/>
-<span>Requerir información del acudiente (Nombre)</span>
-</label></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">5</span><div><h3>Campos adicionales del acudiente</h3><p class="form-hint">Se solicitan al Acudiente #1 y a cada participante adicional. Añade únicamente los datos necesarios; puedes marcar cada campo como obligatorio.</p></div></div><label class="checkbox-label">
+<span>Requerir información del acudiente (Nombre y WhatsApp)</span>
+</label><label class="checkbox-label">
 <input id="sal-solicitar-correo" type="checkbox"/>
 <span>Solicitar correo electrónico del adulto responsable</span>
-</label><div class="custom-field-adder"><input class="form-control" id="adult-field-name" maxlength="200" placeholder="Ej. Teléfono, cédula, parentesco"/><button class="btn btn-outline btn-sm" id="adult-field-add" type="button">Añadir campo</button></div><div class="custom-fields-editor" id="adult-field-list"></div></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">6</span><div><h3>Campos por participante</h3><p class="form-hint">Añade los datos necesarios por niño o joven. Marca Incluir al copiar para agregarlos a la lista.</p></div></div><div class="preset-chips">
+</label></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">5</span><div><h3>Campos adicionales del acudiente</h3><p class="form-hint">Se solicitan al Acudiente #1 y a cada participante adicional. Añade únicamente los datos necesarios; puedes marcar cada campo como obligatorio.</p></div></div><div class="custom-field-adder"><input class="form-control" id="adult-field-name" maxlength="200" placeholder="Ej. Cédula, parentesco"/><button class="btn btn-outline btn-sm" id="adult-field-add" type="button">Añadir campo</button></div><div class="custom-fields-editor" id="adult-field-list"></div></section><section class="pe-editor-section"><div class="pe-editor-heading"><span class="pe-editor-number" aria-hidden="true">6</span><div><h3>Campos por participante</h3><p class="form-hint">Añade los datos necesarios por niño o joven. Marca Incluir al copiar para agregarlos a la lista.</p></div></div><div class="preset-chips">
 <button class="chip-btn" data-preset="Edad" type="button">+ Edad</button>
 <button class="chip-btn" data-preset="Tarjeta de Identidad" type="button">+ Tarjeta de Identidad</button>
 <button class="chip-btn" data-preset="EPS / Seguro Médico" type="button">+ EPS</button>
@@ -569,7 +572,7 @@
     </div>
   </footer>
 
-  <script type="module" src="./js/app.js?v=adult-fix2"></script>
+  <script type="module" src="./js/app.js?v=fichas-confetti-1"></script>
   
 <!-- SCRIPT DE NAVIDAD -->
 
