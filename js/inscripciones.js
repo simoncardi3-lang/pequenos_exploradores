@@ -169,6 +169,7 @@ export function syncInscripcionView(state) {
   const bloqueAcudiente = document.getElementById('bloque-acudiente');
   const inpAcudiente = document.getElementById('inp-acudiente-nombre');
   const inpWhatsapp = document.getElementById('inp-whatsapp');
+  const whatsappWrap = document.getElementById('campo-whatsapp-wrap');
   const correoWrap = document.getElementById('campo-correo-wrap');
   const inpCorreo = document.getElementById('inp-correo');
 
@@ -176,13 +177,17 @@ export function syncInscripcionView(state) {
     if (bloqueAcudiente) bloqueAcudiente.classList.add('hidden');
     if (inpAcudiente) { inpAcudiente.required = false; inpAcudiente.value = ''; }
     if (inpWhatsapp) { inpWhatsapp.required = false; inpWhatsapp.value = ''; }
+    if (whatsappWrap) whatsappWrap.classList.add('hidden');
     if (correoWrap) correoWrap.classList.add('hidden');
     if (inpCorreo) { inpCorreo.required = false; inpCorreo.value = ''; }
   } else {
     if (bloqueAcudiente) bloqueAcudiente.classList.remove('hidden');
     if (inpAcudiente) inpAcudiente.required = true;
     
-    if (inpWhatsapp) inpWhatsapp.required = true;
+    if (inpWhatsapp) inpWhatsapp.required = false;
+    const asksWhatsapp = (salida.campos_acudiente || []).some(f => f.visible !== false && /whats.?app|tel[eé]fono|celular/i.test(f.label || ''));
+    if (whatsappWrap) whatsappWrap.classList.toggle('hidden', !asksWhatsapp);
+    if (inpWhatsapp) inpWhatsapp.required = !!asksWhatsapp;
 
     if (salida.solicitar_correo) {
       if (correoWrap) correoWrap.classList.remove('hidden');
@@ -369,9 +374,7 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
   }
   const requiereAcudiente = salida.requiere_acudiente !== false;
   const acudienteNombre = requiereAcudiente ? document.getElementById('inp-acudiente-nombre')?.value.trim() : '';
-  const whatsappInput = requiereAcudiente ? document.getElementById('inp-whatsapp')?.value.trim() : '';
-  const whatsappFinal = whatsappInput || '';
-  if (requiereAcudiente && (!/^[+\d ()-]{7,40}$/.test(whatsappFinal) || whatsappFinal.replace(/\D/g,'').length < 7 || whatsappFinal.replace(/\D/g,'').length > 15)) { showFormError('Número de WhatsApp inválido.'); return; }
+  const whatsappFinal = requiereAcudiente && (salida.campos_acudiente || []).some(f => f.visible !== false && /whats.?app|tel[eé]fono|celular/i.test(f.label || '')) ? (document.getElementById('inp-whatsapp')?.value.trim() || '') : '';
   const correo = requiereAcudiente && salida.solicitar_correo ? document.getElementById('inp-correo')?.value.trim() : '';
 
   if (requiereAcudiente && !acudienteNombre) {
