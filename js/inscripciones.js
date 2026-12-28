@@ -168,18 +168,26 @@ export function syncInscripcionView(state) {
 
   const bloqueAcudiente = document.getElementById('bloque-acudiente');
   const inpAcudiente = document.getElementById('inp-acudiente-nombre');
+  const inpWhatsapp = document.getElementById('inp-whatsapp');
+  const whatsappWrap = document.getElementById('campo-whatsapp-wrap');
   const correoWrap = document.getElementById('campo-correo-wrap');
   const inpCorreo = document.getElementById('inp-correo');
 
   if (salida.requiere_acudiente === false) {
     if (bloqueAcudiente) bloqueAcudiente.classList.add('hidden');
     if (inpAcudiente) { inpAcudiente.required = false; inpAcudiente.value = ''; }
+    if (inpWhatsapp) { inpWhatsapp.required = false; inpWhatsapp.value = ''; }
+    if (whatsappWrap) whatsappWrap.classList.add('hidden');
     if (correoWrap) correoWrap.classList.add('hidden');
     if (inpCorreo) { inpCorreo.required = false; inpCorreo.value = ''; }
   } else {
     if (bloqueAcudiente) bloqueAcudiente.classList.remove('hidden');
     if (inpAcudiente) inpAcudiente.required = true;
     
+    if (inpWhatsapp) inpWhatsapp.required = false;
+    const asksWhatsapp = (salida.campos_acudiente || []).some(f => f.visible !== false && /whats.?app|tel[eé]fono|celular/i.test(f.label || ''));
+    if (whatsappWrap) whatsappWrap.classList.toggle('hidden', !asksWhatsapp);
+    if (inpWhatsapp) inpWhatsapp.required = !!asksWhatsapp;
 
     if (salida.solicitar_correo) {
       if (correoWrap) correoWrap.classList.remove('hidden');
@@ -366,6 +374,7 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
   }
   const requiereAcudiente = salida.requiere_acudiente !== false;
   const acudienteNombre = requiereAcudiente ? document.getElementById('inp-acudiente-nombre')?.value.trim() : '';
+  const whatsappFinal = requiereAcudiente && (salida.campos_acudiente || []).some(f => f.visible !== false && /whats.?app|tel[eé]fono|celular/i.test(f.label || '')) ? (document.getElementById('inp-whatsapp')?.value.trim() || '') : '';
   const correo = requiereAcudiente && salida.solicitar_correo ? document.getElementById('inp-correo')?.value.trim() : '';
 
   if (requiereAcudiente && !acudienteNombre) {
@@ -429,7 +438,7 @@ async function handleInscripcionSubmit(state, onRegistrationSuccess) {
     try { fichas = iniciarFichas?.(btnSubmit); } catch { /* Mantener el aviso de texto. */ }
     const respuesta=await fetch(PE32_WORKER_URL+'/inscripcion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({captcha,inscripcion:{
       p_dispositivo:dispositivo,p_salida_id:salida.id,p_acudiente_nombre:acudienteNombre||'Sin acudiente',
-      p_whatsapp:'',p_correo:correo||'',p_participantes:participantesValidos,p_campos_extra:adultExtra,
+      p_whatsapp:whatsappFinal,p_correo:correo||'',p_participantes:participantesValidos,p_campos_extra:adultExtra,
       p_autorizacion_datos:true,p_acudientes_adicionales:adicionales,p_total_esperado:totalEsperado,
       p_mime:comprobante.mime,p_base64:comprobante.base64
     }}),signal:AbortSignal.timeout(50000)});
