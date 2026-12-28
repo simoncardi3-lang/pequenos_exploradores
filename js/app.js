@@ -13,7 +13,7 @@ import {
   initInscripcionModule,
   resetInscripcionFlow,
   syncInscripcionView
-} from './inscripciones.js?v=fichas-pe-1';
+} from './inscripciones.js?v=fichas-confetti-1';
 import {
   checkAdminSession,
   initAdminModule,

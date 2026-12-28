@@ -242,3 +242,86 @@ export function iniciarFichas(button) {
    }
  };
 }
+
+
+// Estallido breve al mostrar el recibo confirmado por el servidor.
+export function celebrarInscripcion(ancla) {
+  if (document.hidden || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const marco = ancla?.getBoundingClientRect?.();
+  if (!marco || !marco.width || !marco.height || !window.requestAnimationFrame) return;
+  const lienzo = document.createElement('canvas');
+  lienzo.className = 'pe-confetti-canvas';
+  lienzo.setAttribute('aria-hidden', 'true');
+  lienzo.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1200';
+  document.body.appendChild(lienzo);
+  const ctx = lienzo.getContext('2d');
+  if (!ctx) { lienzo.remove(); return; }
+
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+  const ajustar = () => {
+    lienzo.width = Math.max(1, Math.round(window.innerWidth * dpr));
+    lienzo.height = Math.max(1, Math.round(window.innerHeight * dpr));
+  };
+  ajustar();
+  const paleta = ['#FFC928', '#ED4545', '#45A66A', '#1677E8'];
+  const origenX = marco.left + marco.width / 2;
+  const origenY = marco.top + Math.min(92, marco.height * .22);
+  const piezas = Array.from({ length: 58 }, () => {
+    const angulo = -Math.PI / 2 + (Math.random() - .5) * 2.05;
+    const impulso = 3.2 + Math.random() * 5.8;
+    return {
+      x: origenX + (Math.random() - .5) * 28,
+      y: origenY + (Math.random() - .5) * 12,
+      vx: Math.cos(angulo) * impulso,
+      vy: Math.sin(angulo) * impulso - Math.random() * 1.5,
+      ancho: 4 + Math.random() * 5,
+      alto: 6 + Math.random() * 7,
+      giro: Math.random() * Math.PI,
+      giroVel: (Math.random() - .5) * .22,
+      color: paleta[Math.floor(Math.random() * paleta.length)]
+    };
+  });
+  const inicio = performance.now();
+  let raf = 0;
+  let cerrado = false;
+  let ultimoFrame = inicio;
+
+  const limpiar = () => {
+    if (cerrado) return;
+    cerrado = true;
+    cancelAnimationFrame(raf);
+    window.removeEventListener('resize', ajustar);
+    document.removeEventListener('visibilitychange', alOcultarse);
+    lienzo.remove();
+  };
+  const alOcultarse = () => { if (document.hidden) limpiar(); };
+  window.addEventListener('resize', ajustar);
+  document.addEventListener('visibilitychange', alOcultarse);
+
+  const dibujar = (ahora) => {
+    if (cerrado) return;
+    const transcurrido = ahora - inicio;
+    if (transcurrido >= 1450 || document.hidden) { limpiar(); return; }
+    const escalaTiempo = Math.min(2, Math.max(.15, (ahora - ultimoFrame) / 16.67));
+    ultimoFrame = ahora;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, lienzo.width / dpr, lienzo.height / dpr);
+    const desvanecer = Math.max(0, 1 - Math.max(0, transcurrido - 900) / 550);
+    for (const pieza of piezas) {
+      pieza.x += pieza.vx * escalaTiempo;
+      pieza.y += pieza.vy * escalaTiempo;
+      pieza.vy += .105 * escalaTiempo;
+      pieza.vx *= .994;
+      pieza.giro += pieza.giroVel * escalaTiempo;
+      ctx.save();
+      ctx.globalAlpha = desvanecer;
+      ctx.translate(pieza.x, pieza.y);
+      ctx.rotate(pieza.giro);
+      ctx.fillStyle = pieza.color;
+      ctx.fillRect(-pieza.ancho / 2, -pieza.alto / 2, pieza.ancho, pieza.alto);
+      ctx.restore();
+    }
+    raf = requestAnimationFrame(dibujar);
+  };
+  raf = requestAnimationFrame(dibujar);
+}

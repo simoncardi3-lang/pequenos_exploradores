@@ -16,7 +16,8 @@ let salidaFormularioId = null;
 let enviando = false;
 // Carga independiente para conservar el formulario si falla el recurso visual.
 let iniciarFichas;
-import('./fichas.js?v=fichas-pe-1').then(mod => { iniciarFichas = mod.iniciarFichas; }).catch(() => {});
+let celebrarFichas;
+import('./fichas.js?v=fichas-confetti-1').then(mod => { iniciarFichas = mod.iniciarFichas; celebrarFichas = mod.celebrarInscripcion; }).catch(() => {});
 let estadoCupos = null;
 function actualizarCuposFamilia(salida){
   const nodo=document.getElementById('pe-cupos-familia');
@@ -480,6 +481,7 @@ function renderPaymentStep(state,salida,registro){
   set('res-total',free?'$0 COP (Sin costo)':`${formatCOP(registro.total_pagar)} COP`);
   const file=document.getElementById('pe-comprobante-inscripcion');if(file)file.value='';
   void invitacionRecibo(registro.id);
+  try { celebrarFichas?.(document.querySelector('#inscripcion-pago-wrapper .card-panel')); } catch { /* El recibo sigue disponible sin confeti. */ }
 }
 
 const MAX_ADICIONALES = 9;

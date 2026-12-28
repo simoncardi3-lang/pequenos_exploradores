@@ -1531,3 +1531,14 @@ h1, h2, h3, .hero-title, .section-title, .panel-title {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+
+/* Capa decorativa breve al mostrar el recibo. No intercepta clics ni teclado. */
+canvas.pe-confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 1200;
+}
